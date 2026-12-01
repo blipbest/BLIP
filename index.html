@@ -1,0 +1,1332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$BLIP — Rug Radar</title>
+<meta name="description" content="Every rug leaves a blip. Ping any BNB, ETH, Base or Solana token and get a sonar report: honeypot, mint, hidden owner, taxes, LP lock, whales.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* Layout: a submarine sonar station — deep navy hull, amber phosphor screens, cream classified dossiers. One committed dark look. */
+  :root {
+    --deep: #051620;
+    --sea: #08202e;
+    --panel: #0d2a3a;
+    --panel-2: #113445;
+    --line: #1e4659;
+    --foam: #e9f1ee;
+    --mist: #8fb3bf;
+    --amber: #ffb000;
+    --amber-dim: #a87400;
+    --teal: #3fd8c0;
+    --orange: #ff7a2f;
+    --red: #ff4d3d;
+    --paper: #f3ead7;
+    --ink: #10222c;
+    --display: "Big Shoulders Stencil Display", Impact, "Arial Narrow", sans-serif;
+    --sans: "Instrument Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --crt: "VT323", "JetBrains Mono", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--sea); color: var(--foam); font: 17px/1.55 var(--sans); overflow-x: hidden; }
+  a { color: inherit; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+  section { padding: 100px 0; position: relative; }
+  h1, h2 { font-family: var(--display); font-weight: 900; text-transform: uppercase; letter-spacing: .01em; line-height: .9; margin: 0 0 18px; text-wrap: balance; }
+  h2 { font-size: clamp(44px, 6.4vw, 78px); }
+  h3 { margin: 0 0 8px; font-weight: 700; }
+  .amber { color: var(--amber); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .16em; color: var(--amber); margin-bottom: 16px; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .lead { color: var(--mist); font-size: 19px; max-width: 580px; margin: 0; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(5, 22, 32, .86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 900 28px/1 var(--display); letter-spacing: .02em; }
+  .logo svg { width: 34px; height: 34px; }
+  .nav-links { display: flex; gap: 26px; font: 600 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+  .nav-links a { text-decoration: none; color: var(--mist); }
+  .nav-links a:hover { color: var(--amber); }
+  @media (max-width: 880px) { .nav-links { display: none; } }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 10px; border: 2px solid var(--amber); background: var(--amber); color: var(--deep); font: 700 15px var(--mono); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; cursor: pointer; white-space: nowrap; transition: transform .15s, box-shadow .15s, background .15s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px -6px rgba(255, 176, 0, .6); }
+  .btn:active { transform: none; }
+  .btn.ghost { background: transparent; color: var(--amber); }
+  .btn.small { padding: 9px 14px; font-size: 13px; }
+  .btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+
+  /* hero */
+  .hero { padding: 72px 0 88px; overflow: hidden; position: relative; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 75% 40%, rgba(63, 216, 192, .08), transparent 55%), repeating-linear-gradient(0deg, rgba(255, 255, 255, .015) 0 2px, transparent 2px 4px); pointer-events: none; }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; position: relative; }
+  .hero h1 { font-size: clamp(64px, 10vw, 136px); }
+  .hero h1 .amber { text-shadow: 0 0 24px rgba(255, 176, 0, .45); }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+  .hero-stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 36px; font: 13px var(--mono); color: var(--mist); }
+  .hero-stats b { display: block; font: 400 34px/1 var(--crt); color: var(--foam); }
+  .scope { position: relative; aspect-ratio: 1; width: 100%; max-width: 500px; justify-self: center; border-radius: 50%; padding: 18px; background: linear-gradient(145deg, #1c4a5e, #061a25); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .08), 0 30px 80px -30px #000; cursor: crosshair; }
+  .scope canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .scope .screw { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6d8e9b, #233f4c); }
+  .scope-note { position: absolute; right: -6px; bottom: 6%; font: 400 22px var(--crt); color: var(--amber); background: var(--deep); border: 1px solid var(--amber-dim); padding: 4px 10px; border-radius: 6px; transform: rotate(-4deg); pointer-events: none; }
+  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } .scope { max-width: 380px; } .scope-note { right: 0; } }
+
+  /* depth strip */
+  .strip { position: relative; background: var(--amber); color: var(--deep); overflow: hidden; white-space: nowrap; padding: 12px 0; }
+  .strip div { display: inline-block; animation: scroll 36s linear infinite; font: 900 30px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  /* scanner */
+  .console { margin-top: 44px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 24px; padding: 28px; box-shadow: 0 30px 80px -40px #000; position: relative; }
+  .console::before, .console::after { content: ""; position: absolute; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6d8e9b, #233f4c); }
+  .console::before { left: 14px; } .console::after { right: 14px; }
+  .scan-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: stretch; }
+  @media (max-width: 760px) { .scan-row { grid-template-columns: 1fr; } }
+  .chains { display: flex; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+  .chains button { flex: 1; border: 0; background: none; padding: 10px 14px; border-radius: 9px; font: 600 13px var(--mono); color: var(--mist); cursor: pointer; }
+  .chains button[aria-pressed="true"] { background: var(--amber); color: var(--deep); }
+  .addr { width: 100%; min-width: 0; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--deep); color: var(--foam); font: 15px var(--mono); }
+  .addr:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255, 176, 0, .2); }
+  .scan-hint { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; font: 13px var(--mono); color: var(--mist); }
+  .linkish { background: none; border: 0; padding: 0; color: var(--amber); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .scan-status { font: 400 26px/1.2 var(--crt); color: var(--amber); min-height: 32px; margin-top: 18px; }
+  .scan-status.err { color: var(--red); }
+
+  .results { transition: opacity .25s; }
+  .results { display: grid; grid-template-columns: .85fr 1.15fr; gap: 24px; margin-top: 18px; align-items: start; }
+  @media (max-width: 900px) { .results { grid-template-columns: 1fr; } }
+  .screen { background: radial-gradient(ellipse at 50% 30%, #0b3343, #041219); border: 1px solid var(--line); border-radius: 18px; padding: 22px; position: relative; overflow: hidden; }
+  .screen::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 4px); pointer-events: none; }
+  .tok { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 13px var(--mono); color: var(--mist); }
+  .tok b { font: 900 30px/1 var(--display); color: var(--foam); letter-spacing: .02em; }
+  .demo-tag { font: 600 11px var(--mono); background: var(--orange); color: var(--deep); padding: 2px 8px; border-radius: 99px; letter-spacing: .08em; }
+  .dial { position: relative; width: 100%; max-width: 280px; margin: 14px auto 6px; }
+  .dial svg { width: 100%; height: auto; display: block; }
+  #dial-arc { transition: stroke-dashoffset 1.1s cubic-bezier(.2, .8, .2, 1), stroke .4s; }
+  .dial-num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding-top: 18%; }
+  .dial-num b { font: 400 76px/0.8 var(--crt); }
+  .dial-num span { font: 12px var(--mono); color: var(--mist); letter-spacing: .1em; }
+  .verdict { text-align: center; font: 900 40px/1 var(--display); letter-spacing: .04em; margin-top: 4px; }
+  .market { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .market div { background: rgba(255, 255, 255, .04); border-radius: 10px; padding: 8px 10px; font: 11px var(--mono); color: var(--mist); }
+  .market b { display: block; font: 400 22px/1.1 var(--crt); color: var(--foam); }
+  .flags { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .flags li { display: grid; grid-template-columns: 14px 1fr auto; gap: 12px; align-items: center; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .05); border-radius: 12px; padding: 11px 14px; animation: rise .4s both; }
+  .flags li:nth-child(n) { animation-delay: calc(var(--i) * 45ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .lamp { width: 12px; height: 12px; border-radius: 50%; }
+  .lamp.ok { background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+  .lamp.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .lamp.bad { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .flags span { font-weight: 600; }
+  .flags small { display: block; font: 12px var(--mono); color: var(--mist); font-weight: 400; }
+  .flags em { font: 12px var(--mono); font-style: normal; color: var(--mist); text-align: right; }
+  .flags li.passed { display: block; padding: 0; background: none; border: 0; }
+  .flags li.passed summary { cursor: pointer; font: 600 13px var(--mono); color: var(--teal); padding: 10px 14px; border: 1px dashed rgba(63, 216, 192, .35); border-radius: 12px; list-style: none; }
+  .flags li.passed summary::-webkit-details-marker { display: none; }
+  .flags li.passed details[open] summary { margin-bottom: 8px; }
+  .report { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 28px; align-items: center; margin-top: 28px; padding-top: 28px; border-top: 1px dashed var(--line); }
+  @media (max-width: 760px) { .report { grid-template-columns: 1fr; } }
+  .report canvas { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 20px 50px -20px #000; transform: rotate(-.5deg); }
+  .report .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .disclaim { font: 12px var(--mono); color: var(--mist); margin-top: 14px; }
+
+  /* captain */
+  .captain { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  @media (max-width: 860px) { .captain { grid-template-columns: 1fr; gap: 28px; } }
+  .sub-frame { position: relative; aspect-ratio: 1.15; border-radius: 28px; background: radial-gradient(circle at 50% 55%, #134257, #06202c 70%); border: 1px solid var(--line); overflow: hidden; }
+  .sub-frame .sub { position: absolute; left: 50%; top: 52%; width: 82%; transform: translate(-50%, -50%); animation: bob 5s ease-in-out infinite; }
+  .sub .prop { transform-origin: 34px 138px; animation: spin-prop .5s linear infinite; }
+  @keyframes spin-prop { 50% { transform: scaleY(.25); } }
+  @keyframes bob { 50% { transform: translate(-50%, -54%) rotate(-2deg); } }
+  .bubble { position: absolute; bottom: -20px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(233, 241, 238, .5); animation: up 6s linear infinite; }
+  @keyframes up { to { transform: translateY(-460px); opacity: 0; } }
+  .sub-frame .tag { position: absolute; left: 18px; top: 16px; font: 400 22px var(--crt); color: var(--amber); }
+  .steps { display: grid; gap: 14px; margin-top: 28px; }
+  .step { display: grid; grid-template-columns: 54px 1fr; gap: 16px; align-items: start; }
+  .step i { font: 900 44px/1 var(--display); font-style: normal; color: var(--amber); }
+  .step p { margin: 0; color: var(--mist); }
+
+  /* field guide */
+  .guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
+  @media (max-width: 900px) { .guide { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .guide { grid-template-columns: 1fr; } }
+  .shark { position: relative; background: var(--paper); color: var(--ink); border-radius: 14px; padding: 22px 22px 20px; transform: rotate(var(--r)); transition: transform .25s; box-shadow: 0 18px 40px -22px #000; }
+  .shark:hover { transform: rotate(0) translateY(-6px); }
+  .shark svg { width: 64px; height: 64px; }
+  .shark h3 { font: 900 28px/1 var(--display); text-transform: uppercase; margin: 12px 0 6px; }
+  .shark p { margin: 0; font-size: 15px; color: #3c4c55; }
+  .shark .lvl { position: absolute; top: 18px; right: 18px; font: 600 11px var(--mono); letter-spacing: .1em; padding: 3px 8px; border-radius: 99px; border: 1.5px solid currentColor; }
+  .shark .tell { margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed #c7b998; font: 12px var(--mono); color: #6b5a33; }
+
+  /* token */
+  .token { background: var(--paper); color: var(--ink); border-radius: 26px; padding: 48px; position: relative; overflow: hidden; }
+  .token::before { content: "CLASSIFIED"; position: absolute; right: -30px; top: 40px; font: 900 110px/1 var(--display); color: rgba(255, 77, 61, .09); transform: rotate(12deg); pointer-events: none; }
+  .token .eyebrow { color: #b0420f; }
+  .token .eyebrow::before { background: #b0420f; box-shadow: none; }
+  .token h2 { font-size: clamp(64px, 10vw, 120px); color: var(--ink); }
+  .token .lead { color: #4a5a63; }
+  .tgrid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: start; margin-top: 10px; position: relative; }
+  .tgrid > div { min-width: 0; }
+  @media (max-width: 900px) { .tgrid { grid-template-columns: 1fr; } .token { padding: 32px 20px; } }
+  .ca { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 8px 8px 16px; margin: 24px 0; flex-wrap: wrap; }
+  .ca .label { font: 600 12px var(--mono); color: #b0420f; letter-spacing: .1em; }
+  .ca code { flex: 1; min-width: 0; font: 14px var(--mono); word-break: break-all; }
+  .ca .btn { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stat { border: 1.5px solid #cdbf9f; border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font: 900 26px/1.1 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .stat span { font: 12px var(--mono); color: #6b5a33; }
+  @media (max-width: 560px) { .stat b { font-size: 21px; overflow-wrap: normal; } }
+  .buy-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .buy-row .btn { background: var(--ink); border-color: var(--ink); color: var(--amber); }
+  .buy-row .btn.ghost { background: transparent; color: var(--ink); }
+  .soon { font: 12px var(--mono); color: #6b5a33; margin-top: 12px; }
+  .perk { background: var(--ink); color: var(--foam); border-radius: 18px; padding: 24px; }
+  .perk h3 { font: 900 30px/1 var(--display); text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+  .perk ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .perk li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; color: var(--mist); font-size: 15px; }
+  .perk li::before { content: "▸"; color: var(--amber); }
+  /* burn schedule */
+  .burn { margin-top: 36px; background: var(--ink); color: var(--foam); border-radius: 18px; padding: 28px; position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: center; }
+  @media (max-width: 900px) { .burn { grid-template-columns: 1fr; padding: 22px 18px; } }
+  .burn .eyebrow { color: #ff4d3d; margin-bottom: 10px; }
+  .burn .eyebrow::before { background: #ff4d3d; box-shadow: 0 0 10px #ff4d3d; }
+  .burn h3 { font: 900 clamp(30px, 4vw, 44px)/1 var(--display); text-transform: uppercase; margin: 0 0 8px; }
+  .burn h3 b { color: var(--amber); }
+  .burn .sub { margin: 0; font: 13px/1.5 var(--mono); color: var(--mist); }
+  .clock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+  .clock div { background: #0a1f2b; border: 1.5px solid #1d4a5e; border-radius: 12px; padding: 12px 6px 10px; text-align: center; }
+  .clock b { display: block; font: 900 clamp(34px, 5vw, 52px)/1 var(--display); color: var(--amber); font-variant-numeric: tabular-nums; }
+  .clock span { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+  .clock.done div { border-color: #ff4d3d; }
+  .burned-meter .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .burned-meter .big { font: 900 56px/1 var(--display); color: #ff4d3d; }
+  .burned-meter .row span { font: 12px var(--mono); color: var(--mist); text-align: right; }
+  .burned-meter .track { position: relative; height: 16px; border-radius: 99px; border: 1.5px solid var(--foam); overflow: hidden; margin: 12px 0 6px; }
+  .burned-meter .fill { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(45deg, #ff4d3d 0 8px, #d63a2c 8px 16px); }
+  .burned-meter .next { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(45deg, rgba(255, 176, 0, .35) 0 8px, transparent 8px 16px); }
+  .burned-meter .legend { display: flex; gap: 14px; flex-wrap: wrap; font: 11px var(--mono); color: var(--mist); }
+  .burned-meter .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .burn-log { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; font: 12px var(--mono); }
+  .burn-log li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px dashed #1d4a5e; padding-top: 8px; color: var(--mist); }
+  .burn-log a { color: var(--amber); text-decoration: none; }
+  .burn-log a:hover { text-decoration: underline; }
+  .alloc { margin-top: 18px; }
+  .alloc .bar { display: flex; height: 16px; border-radius: 99px; overflow: hidden; border: 1.5px solid var(--foam); }
+  .alloc .bar i { display: block; }
+  .alloc .keys { display: grid; gap: 4px; margin-top: 10px; font: 12px var(--mono); color: var(--mist); }
+  .alloc .keys span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 8px; }
+
+  /* depth roadmap */
+  .depths { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+  @media (max-width: 900px) { .depths { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .depths { grid-template-columns: 1fr; } }
+  .depth { border-radius: 18px; padding: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--c1), var(--c2)); min-height: 230px; position: relative; }
+  .depth .m { font: 400 42px/1 var(--crt); color: var(--amber); }
+  .depth h3 { font: 900 26px/1 var(--display); text-transform: uppercase; margin: 6px 0 12px; }
+  .depth ul { margin: 0; padding-left: 18px; color: var(--mist); font-size: 15px; }
+  .depth .now { position: absolute; top: 18px; right: 18px; font: 600 11px var(--mono); background: var(--amber); color: var(--deep); padding: 3px 8px; border-radius: 99px; letter-spacing: .08em; }
+
+  /* faq */
+  .faq-grid { display: grid; grid-template-columns: .9fr 1.6fr; gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .faq-grid { grid-template-columns: 1fr; gap: 10px; } }
+  details { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 22px 48px 22px 0; font-weight: 700; font-size: 19px; list-style: none; position: relative; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: 400 34px var(--crt); color: var(--amber); transition: transform .2s; }
+  details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+  details p { margin: 0 0 22px; color: var(--mist); max-width: 640px; }
+
+  /* periscope socials */
+  .periscope-view { position: relative; height: 440px; margin-top: 40px; border-radius: 26px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair;
+    background: linear-gradient(180deg, #071e2b 0%, #0f3a4c 46%, #1a5468 54%, #0b3344 54.3%, #041620 100%); --hz: 54%; }
+  .moon { position: absolute; right: 14%; top: 12%; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffe3a0, #ffb000); box-shadow: 0 0 60px rgba(255, 176, 0, .5); }
+  .moon-path { position: absolute; right: calc(14% - 20px); top: var(--hz); width: 104px; height: 46%; background: repeating-linear-gradient(180deg, rgba(255, 176, 0, .35) 0 3px, transparent 3px 14px); filter: blur(1px); mask: linear-gradient(#000, transparent); -webkit-mask: linear-gradient(#000, transparent); }
+  .stars { position: absolute; inset: 0 0 calc(100% - var(--hz)); background-image: radial-gradient(1px 1px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 28% 34%, #fff, transparent), radial-gradient(1.5px 1.5px at 46% 14%, #fff, transparent), radial-gradient(1px 1px at 60% 30%, #fff, transparent), radial-gradient(1px 1px at 72% 10%, #fff, transparent), radial-gradient(1px 1px at 90% 38%, #fff, transparent), radial-gradient(1px 1px at 6% 42%, #fff, transparent); opacity: .6; }
+  .swell { position: absolute; left: 0; width: 200%; height: 40px; animation: swell var(--d, 14s) linear infinite; }
+  @keyframes swell { to { transform: translateX(-50%); } }
+  .ship { position: absolute; left: var(--x); top: var(--y); width: calc(190px * var(--s)); transform: translate(-50%, -88%); text-decoration: none; color: var(--foam); z-index: 2; animation: sail 4s ease-in-out infinite; animation-delay: var(--dl); cursor: pointer; }
+  @keyframes sail { 50% { transform: translate(-50%, -92%) rotate(-1.5deg); } }
+  .ship svg { width: 100%; height: auto; display: block; transition: transform .3s; }
+  .ship:hover svg, .ship:focus-visible svg { transform: translateY(-6px); }
+  .ship .lock { position: absolute; inset: -14px -10px 6px; opacity: 0; transform: scale(1.15); transition: .25s; pointer-events: none;
+    background: linear-gradient(var(--amber), var(--amber)) 0 0 / 20px 3px, linear-gradient(var(--amber), var(--amber)) 0 0 / 3px 20px, linear-gradient(var(--amber), var(--amber)) 100% 0 / 20px 3px, linear-gradient(var(--amber), var(--amber)) 100% 0 / 3px 20px,
+      linear-gradient(var(--amber), var(--amber)) 0 100% / 20px 3px, linear-gradient(var(--amber), var(--amber)) 0 100% / 3px 20px, linear-gradient(var(--amber), var(--amber)) 100% 100% / 20px 3px, linear-gradient(var(--amber), var(--amber)) 100% 100% / 3px 20px; background-repeat: no-repeat; }
+  .ship:hover .lock, .ship:focus-visible .lock { opacity: 1; transform: none; }
+  .ship .tag { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font: 400 19px/1 var(--crt); color: var(--amber); background: rgba(5, 22, 32, .85); border: 1px solid var(--amber-dim); padding: 4px 9px; border-radius: 6px; }
+  .ship .tag small { color: var(--mist); }
+  .ship:focus-visible { outline: none; }
+  .vf { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), transparent 0 150px, rgba(255, 176, 0, .55) 151px 153px, rgba(3, 14, 22, .82) 154px); }
+  .vf::before, .vf::after { content: ""; position: absolute; background: rgba(255, 176, 0, .55); }
+  .vf::before { left: var(--mx, 50%); top: calc(var(--my, 50%) - 150px); width: 1px; height: 300px; }
+  .vf::after { top: var(--my, 50%); left: calc(var(--mx, 50%) - 150px); height: 1px; width: 300px; }
+  .periscope-view.aiming .vf { opacity: 1; }
+  .hud { position: absolute; z-index: 4; font: 400 22px/1 var(--crt); color: var(--amber); pointer-events: none; text-shadow: 0 0 8px rgba(255, 176, 0, .5); }
+  .hud.tl { left: 20px; top: 18px; } .hud.br { right: 20px; bottom: 16px; }
+  @media (hover: none) { .vf { display: none; } .ship .lock { opacity: .6; transform: none; } }
+  @media (max-width: 760px) {
+    .periscope-view { height: 560px; --hz: 30%; background: linear-gradient(180deg, #071e2b 0%, #0f3a4c 26%, #1a5468 30%, #0b3344 30.3%, #041620 100%); }
+    .moon { width: 48px; height: 48px; top: 8%; }
+    .ship { left: var(--mx2); top: var(--my2); width: calc(170px * var(--s2)); }
+  }
+
+  footer { background: var(--deep); border-top: 1px solid var(--line); padding: 0 0 28px; position: relative; overflow: hidden; }
+  .waves { display: block; width: 100%; height: 70px; }
+  .periscope { position: absolute; right: 12%; top: -6px; width: 70px; animation: peek 6s ease-in-out infinite; }
+  @keyframes peek { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: translateY(0); } }
+  .fgrid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 40px; margin-top: 24px; }
+  @media (max-width: 860px) { .fgrid { grid-template-columns: 1fr; gap: 26px; } }
+  .fgrid h4 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--amber); margin: 0 0 12px; }
+  .fgrid p { margin: 0; color: var(--mist); font-size: 14px; }
+  .fgrid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .fgrid a { text-decoration: none; color: var(--foam); }
+  .fgrid a:hover { color: var(--amber); }
+  .fbottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 40px; padding-top: 18px; border-top: 1px dashed var(--line); font: 12px var(--mono); color: var(--mist); }
+
+  /* ambience */
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  body { transition: background-color .4s linear; }
+  .sound-btn { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 1px solid var(--line); color: var(--mist); border-radius: 10px; padding: 8px 12px; font: 600 12px var(--mono); letter-spacing: .08em; cursor: pointer; transition: border-color .2s, color .2s; }
+  .sound-btn svg { width: 18px; height: 18px; }
+  .sound-btn[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+  .sound-btn .eq { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .sound-btn .eq i { width: 3px; height: 30%; background: currentColor; border-radius: 1px; }
+  .sound-btn[aria-pressed="true"] .eq i { animation: eq .9s ease-in-out infinite; }
+  .sound-btn .eq i:nth-child(2) { animation-delay: .15s; } .sound-btn .eq i:nth-child(3) { animation-delay: .3s; }
+  @keyframes eq { 50% { height: 100%; } }
+  .nav-right { display: flex; gap: 10px; align-items: center; }
+  @media (max-width: 420px) { .sound-btn .lbl { display: none; } }
+  .gauge { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 9; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; font: 400 20px/1 var(--crt); color: var(--amber); text-shadow: 0 0 8px rgba(255, 176, 0, .5); }
+  .gauge .track { position: relative; width: 10px; height: 46vh; border: 1px solid var(--amber-dim); border-radius: 6px; background: repeating-linear-gradient(180deg, transparent 0 calc(10% - 1px), rgba(255, 176, 0, .35) calc(10% - 1px) 10%); }
+  .gauge .fill { position: absolute; left: 0; right: 0; top: 0; height: var(--p, 0%); background: linear-gradient(180deg, rgba(255, 176, 0, .15), rgba(255, 176, 0, .6)); border-radius: 5px; }
+  .gauge .mark { position: absolute; right: 16px; top: var(--p, 0%); transform: translateY(-50%); white-space: nowrap; background: rgba(5, 22, 32, .85); border: 1px solid var(--amber-dim); border-radius: 6px; padding: 3px 8px; }
+  .gauge .mark::after { content: ""; position: absolute; right: -9px; top: 50%; width: 8px; height: 1px; background: var(--amber); }
+  .gauge small { font: 600 10px var(--mono); letter-spacing: .14em; color: var(--mist); text-shadow: none; }
+  @media (max-width: 1240px) { .gauge { display: none; } }
+  .rays { position: absolute; inset: 0 0 auto; height: 70%; pointer-events: none; overflow: hidden; mask: linear-gradient(#000, transparent); -webkit-mask: linear-gradient(#000, transparent); }
+  .rays i { position: absolute; top: -10%; width: 90px; height: 120%; background: linear-gradient(180deg, rgba(63, 216, 192, .12), transparent 80%); transform-origin: top; animation: ray 9s ease-in-out infinite alternate; filter: blur(6px); }
+  @keyframes ray { from { transform: rotate(var(--a)) translateX(0); opacity: .5; } to { transform: rotate(calc(var(--a) + 6deg)) translateX(40px); opacity: 1; } }
+  .hero h1 .amber { animation: flicker 7s infinite; }
+  @keyframes flicker { 0%, 91%, 95%, 100% { opacity: 1; } 92% { opacity: .35; } 93% { opacity: .9; } 94% { opacity: .5; } }
+  .whale { position: absolute; top: 18%; left: 0; width: 360px; opacity: .1; pointer-events: none; animation: swim 46s linear infinite; }
+  @keyframes swim { from { transform: translateX(-420px) translateY(0); } 50% { transform: translateX(45vw) translateY(30px); } to { transform: translateX(110vw) translateY(0); } }
+  .pulse { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid var(--amber); opacity: 0; pointer-events: none; }
+  .console.pinging .pulse { animation: pulse 1.6s ease-out infinite; }
+  .console.pinging .pulse:nth-of-type(2) { animation-delay: .5s; } .console.pinging .pulse:nth-of-type(3) { animation-delay: 1s; }
+  @keyframes pulse { from { transform: scale(.5); opacity: .8; } to { transform: scale(24); opacity: 0; } }
+  .console { overflow: hidden; }
+  .reveal { translate: 0 26px; opacity: .45; transition: translate .8s cubic-bezier(.2, .8, .2, 1), opacity .8s; }
+  .reveal.in { translate: 0 0; opacity: 1; }
+  .caret::after { content: "▌"; animation: blink 1s steps(1) infinite; }
+
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--amber); color: var(--deep); padding: 12px 20px; border-radius: 10px; font: 600 14px var(--mono); opacity: 0; transition: .25s; pointer-events: none; z-index: 40; max-width: calc(100% - 32px); text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="gauge" aria-hidden="true"><div class="track"><div class="fill"></div><div class="mark" id="depth-mark">0 m</div></div><small>DEPTH</small></div>
+
+<nav>
+  <div class="wrap">
+    <a href="#" class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0d2a3a" stroke="#ffb000" stroke-width="2.5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffb000" stroke-width="1.5" opacity=".5"/><path d="M20 20 L34 12" stroke="#ffb000" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="25" r="3" fill="#ff4d3d"/></svg>$BLIP</a>
+    <div class="nav-links">
+      <a href="#scan">Scanner</a>
+      <a href="#guide">Field guide</a>
+      <a href="#token">Token</a>
+      <a href="#roadmap">Dive plan</a>
+      <a href="#faq">FAQ</a>
+      <a href="#radio">Radio</a>
+    </div>
+    <div class="nav-right">
+      <button class="sound-btn" id="sound-btn" aria-pressed="false" aria-label="Sound"><span class="eq"><i></i><i></i><i></i></span><span class="lbl" id="sound-lbl">SOUND OFF</span></button>
+      <a href="#token" class="btn small">Buy $BLIP</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="rays" aria-hidden="true"><i style="left:8%;--a:18deg"></i><i style="left:30%;--a:10deg;animation-delay:-3s"></i><i style="left:52%;--a:14deg;animation-delay:-5s"></i><i style="left:74%;--a:6deg;animation-delay:-2s"></i></div>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Rug radar · BNB · ETH · Base</div>
+      <h1>Every rug leaves a <span class="amber">blip.</span></h1>
+      <p class="lead">Paste any contract. Blip pings it with sonar and reports what's hiding below the surface: honeypots, infinite mint, hidden owners, tax switches, unlocked liquidity and whale nests. Free, no wallet.</p>
+      <div class="ctas">
+        <a href="#scan" class="btn">Ping a token</a>
+        <button class="btn ghost" data-demo>Watch a demo scan</button>
+      </div>
+      <div class="hero-stats">
+        <div><b>30+</b>checks per ping</div>
+        <div><b>4</b>chains</div>
+        <div><b>~2s</b>to echo</div>
+      </div>
+    </div>
+    <div class="scope" id="scope" role="img" aria-label="Animated sonar screen. Click to send a ping.">
+      <span class="screw" style="left:12%;top:12%"></span><span class="screw" style="right:12%;top:12%"></span><span class="screw" style="left:12%;bottom:12%"></span><span class="screw" style="right:12%;bottom:12%"></span>
+      <canvas id="sonar"></canvas>
+      <div class="scope-note">click to ping</div>
+    </div>
+  </div>
+</header>
+
+<div class="strip" aria-hidden="true"><div id="strip"></div></div>
+
+<section id="scan">
+  <div class="wrap">
+    <div class="eyebrow">Utility · Sonar station</div>
+    <h2>Ping before you <span class="amber">dive</span></h2>
+    <p class="lead">Pick the chain, paste the contract, hit PING. We read public security data from GoPlus and market data from DexScreener, then score the risk from 0 to 100.</p>
+
+    <div class="console reveal">
+      <form class="scan-row" id="scan-form" autocomplete="off">
+        <div class="chains" id="chains" role="group" aria-label="Chain">
+          <button type="button" data-chain="56" aria-pressed="true">BNB</button>
+          <button type="button" data-chain="1" aria-pressed="false">ETH</button>
+          <button type="button" data-chain="8453" aria-pressed="false">BASE</button>
+          <button type="button" data-chain="solana" aria-pressed="false">SOL</button>
+        </div>
+        <input class="addr" id="addr" placeholder="0x… or Solana mint address" spellcheck="false" aria-label="Token contract address">
+        <button class="btn" type="submit" id="ping-btn">Ping ◉</button>
+      </form>
+      <div class="scan-hint"><span>Only contract addresses work, not tickers. Solana addresses switch to SOL automatically.</span><button class="linkish" type="button" data-demo data-demo-label>No contract handy? Run a demo scan</button></div>
+      <span class="pulse"></span><span class="pulse"></span><span class="pulse"></span>
+      <div class="scan-status" id="scan-status" aria-live="polite">&gt; sonar idle. awaiting target_</div>
+
+      <div class="results" id="results">
+        <div class="screen">
+          <div class="tok"><b id="r-sym">$SHARKBAIT</b><span id="r-name">Shark Bait Inu · BNB</span><span class="demo-tag" id="r-demo">DEMO</span></div>
+          <div class="dial">
+            <svg viewBox="0 0 200 132" aria-hidden="true">
+              <path d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/>
+              <path id="dial-arc" d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="#ff4d3d" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+              <g font-family="JetBrains Mono, monospace" font-size="8" fill="#8fb3bf" text-anchor="middle"><text x="20" y="130">0</text><text x="100" y="12">50</text><text x="180" y="130">100</text></g>
+            </svg>
+            <div class="dial-num"><b id="r-score">0</b><span>RISK / 100</span></div>
+          </div>
+          <div class="verdict" id="r-verdict">—</div>
+          <div class="market" id="r-market">
+            <div><b id="m-price">—</b>price</div>
+            <div><b id="m-liq">—</b>liquidity</div>
+            <div><b id="m-holders">—</b>holders</div>
+          </div>
+        </div>
+        <ul class="flags" id="r-flags"></ul>
+      </div>
+
+      <div class="report">
+        <canvas id="report" width="1080" height="1350" aria-label="Sonar report card"></canvas>
+        <div>
+          <h3 style="font:900 36px/1 var(--display);text-transform:uppercase">Sonar Report</h3>
+          <p class="lead" style="font-size:16px">A classified dossier of the scan, ready for the timeline. Warn your group chat before they ape.</p>
+          <div class="actions">
+            <button class="btn small" id="dl-btn">Download PNG</button>
+            <button class="btn small ghost" id="copy-btn">Copy image</button>
+            <a class="btn small ghost" id="share-btn" target="_blank" rel="noopener">Share on X</a>
+          </div>
+          <p class="disclaim">Automated scans can miss things and can flag safe tokens. Treat the score as a first look, not a verdict. Not financial advice.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap captain">
+    <div class="sub-frame" id="sub-frame">
+      <span class="tag">CPT. PING · SONAR OFFICER</span>
+    </div>
+    <div>
+      <div class="eyebrow">How it works</div>
+      <h2>Ping. Echo. <span class="amber">Report.</span></h2>
+      <p class="lead">Captain Ping has spent three bull runs at the bottom of the ocean watching liquidity vanish. Now he listens for it.</p>
+      <div class="steps">
+        <div class="step reveal"><i>01</i><div><h3>Ping</h3><p>You drop a contract address. Blip sends it to public security scanners and DEX trackers at the same time.</p></div></div>
+        <div class="step reveal"><i>02</i><div><h3>Echo</h3><p>30+ checks come back: can you sell, can the owner mint or pause, is tax switchable, is the LP locked, how deep and how old the pool is, is anyone actually selling, who holds the bag and what the deployer did before.</p></div></div>
+        <div class="step reveal"><i>03</i><div><h3>Report</h3><p>Every flag gets a weight. You get a 0–100 risk score, a plain-English verdict and a dossier to share.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="guide" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Field guide</div>
+    <h2>Know your <span class="amber">sharks</span></h2>
+    <p class="lead">Six things that sink portfolios, and how Blip spots each one on the sonar.</p>
+    <div class="guide">
+      <div class="shark reveal" style="--r:-1.5deg"><span class="lvl" style="color:#d4321f">CRITICAL</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="10" width="32" height="8" rx="2" fill="#ffb000" stroke="#10222c" stroke-width="2.5"/><path d="M14 18h36v30a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" fill="#ffd36b" stroke="#10222c" stroke-width="2.5"/><rect x="25" y="32" width="14" height="12" rx="2" fill="#10222c"/><path d="M28 32v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#10222c" stroke-width="2.5"/></svg>
+        <h3>Honeypot</h3><p>You can buy. You can never sell. The chart only goes up because nobody is allowed out.</p><div class="tell">Sonar: simulated sell fails</div></div>
+      <div class="shark reveal" style="--r:1deg"><span class="lvl" style="color:#d4321f">HIGH</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="22" width="44" height="22" rx="4" fill="#8fb3bf" stroke="#10222c" stroke-width="2.5"/><rect x="18" y="10" width="28" height="12" fill="#fff" stroke="#10222c" stroke-width="2.5"/><path d="M18 44h28v12H18z" fill="#fff" stroke="#10222c" stroke-width="2.5"/><path d="M23 49h18M23 53h12" stroke="#10222c" stroke-width="2"/><circle cx="46" cy="30" r="2.5" fill="#ff4d3d"/></svg>
+        <h3>Infinite mint</h3><p>The owner can print new tokens whenever they like and dump them on you.</p><div class="tell">Sonar: mint function still callable</div></div>
+      <div class="shark reveal" style="--r:-.8deg"><span class="lvl" style="color:#d4321f">HIGH</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 6h6v26h-6z" fill="#8fb3bf" stroke="#10222c" stroke-width="2.5"/><path d="M30 6h14v8H30z" fill="#8fb3bf" stroke="#10222c" stroke-width="2.5"/><circle cx="44" cy="10" r="2.5" fill="#ffb000"/><path d="M6 40c6-6 12-6 18 0s12 6 18 0 12-6 16 0v18H6z" fill="#3d8bd0" stroke="#10222c" stroke-width="2.5"/></svg>
+        <h3>Hidden owner</h3><p>Ownership was "renounced", but someone kept a back door and can take control again.</p><div class="tell">Sonar: hidden or reclaimable owner</div></div>
+      <div class="shark reveal" style="--r:1.4deg"><span class="lvl" style="color:#c27a00">MEDIUM</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="28" width="36" height="26" rx="4" fill="#ffb000" stroke="#10222c" stroke-width="2.5"/><path d="M22 28v-8a10 10 0 0 1 19-4" fill="none" stroke="#10222c" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="40" r="3.5" fill="#10222c"/><path d="M32 43v5" stroke="#10222c" stroke-width="3"/></svg>
+        <h3>Unlocked LP</h3><p>The liquidity isn't locked or burned. The dev can pull it in one transaction.</p><div class="tell">Sonar: share of LP locked or burned</div></div>
+      <div class="shark reveal" style="--r:-1.2deg"><span class="lvl" style="color:#c27a00">MEDIUM</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#fff" stroke="#10222c" stroke-width="2.5"/><path d="M14 40a20 20 0 0 1 36 0" fill="none" stroke="#ff4d3d" stroke-width="5"/><path d="M32 34l12-12" stroke="#10222c" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="34" r="4" fill="#10222c"/><text x="32" y="52" text-anchor="middle" font-family="monospace" font-weight="700" font-size="9" fill="#10222c">TAX</text></svg>
+        <h3>Tax switch</h3><p>0% tax today, 99% tomorrow. The owner can change the sell tax at will.</p><div class="tell">Sonar: modifiable tax and buy/sell rates</div></div>
+      <div class="shark reveal" style="--r:.8deg"><span class="lvl" style="color:#c27a00">MEDIUM</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 36c4-12 18-18 32-14 8 2 12 8 14 12l6-6v18l-6-4c-4 8-14 12-26 10C14 50 4 46 6 36z" fill="#3d8bd0" stroke="#10222c" stroke-width="2.5"/><circle cx="20" cy="34" r="2.5" fill="#10222c"/><path d="M24 18c0-6 4-8 6-8M30 18c0-4 2-6 4-6" fill="none" stroke="#3d8bd0" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <h3>Whale nest</h3><p>A handful of wallets hold most of the supply. One exit and the floor disappears.</p><div class="tell">Sonar: top-10 holder concentration</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="token" style="padding-top:0">
+  <div class="wrap">
+    <div class="token">
+      <div class="eyebrow">The token</div>
+      <h2>$BLIP</h2>
+      <div class="tgrid">
+        <div>
+          <p class="lead">The scanner is free for everyone. $BLIP is how the sonar crew gets the deep-sea gear.</p>
+          <div class="ca"><span class="label">CA</span><code id="ca-text"></code><button class="btn small" id="ca-copy">Copy</button></div>
+          <div class="stats">
+            <div class="stat"><b id="st-chain"></b><span>Chain · BEP-20</span></div>
+            <div class="stat"><b id="st-supply"></b><span>Total supply</span></div>
+            <div class="stat"><b id="st-tax"></b><span>Buy / sell tax</span></div>
+            <div class="stat"><b id="st-lp"></b><span>Liquidity · 0.01% pool fee</span></div>
+          </div>
+          <div class="buy-row">
+            <a class="btn" id="buy-link" target="_blank" rel="noopener">Buy $BLIP</a>
+            <a class="btn ghost" id="chart-link" target="_blank" rel="noopener">DexScreener</a>
+            <a class="btn ghost" id="scan-link" target="_blank" rel="noopener">BscScan</a>
+            <a class="btn ghost" id="gecko-link" target="_blank" rel="noopener">GeckoTerminal</a>
+          </div>
+          <div class="soon" id="soon-note">Contract address and buy links go live at launch. Only trust links from this site and our official radio channels.</div>
+        </div>
+        <div class="perk">
+          <h3>Deep scan for holders</h3>
+          <ul>
+            <li>Watchlist: get a Telegram ping when a token you hold changes owner, tax or LP</li>
+            <li>Deployer history: see every past launch from the same wallet</li>
+            <li>Holder map: who's actually behind the top wallets</li>
+          </ul>
+          <div class="alloc" id="alloc"></div>
+        </div>
+      </div>
+      <div class="burn" id="burn">
+        <div>
+          <div class="eyebrow">Depth charge</div>
+          <h3>Next burn: <b id="burn-amt"></b></h3>
+          <p class="sub" id="burn-when"></p>
+          <div class="clock" id="burn-clock" role="timer" aria-live="off">
+            <div><b id="c-d">--</b><span>Days</span></div>
+            <div><b id="c-h">--</b><span>Hrs</span></div>
+            <div><b id="c-m">--</b><span>Min</span></div>
+            <div><b id="c-s">--</b><span>Sec</span></div>
+          </div>
+        </div>
+        <div class="burned-meter">
+          <div class="row"><div class="big" id="burn-pct"></div><span id="burn-total"></span></div>
+          <div class="track"><div class="next" id="burn-next-bar"></div><div class="fill" id="burn-bar"></div></div>
+          <div class="legend"><span><i style="background:#ff4d3d"></i>Burned</span><span><i style="background:rgba(255,176,0,.6)"></i>After next burn</span></div>
+          <ul class="burn-log" id="burn-log"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap" style="padding-top:0;overflow:hidden">
+  <svg class="whale" viewBox="0 0 360 140" aria-hidden="true"><path d="M10 78c30-40 110-62 190-50 50 8 90 30 110 46 10-14 24-24 40-28-6 14-8 26-6 38 2 12 8 22 16 30-18-2-34-8-46-18-26 30-80 48-150 44C90 136 34 116 10 78z" fill="#8fb3bf"/><path d="M120 108c10 14 26 22 44 24-8-10-12-18-12-26" fill="#8fb3bf"/></svg>
+  <div class="wrap">
+    <div class="eyebrow">Dive plan</div>
+    <h2>The deeper we go</h2>
+    <div class="depths">
+      <div class="depth reveal" style="--c1:#12465c;--c2:#0d3446"><span class="now">NOW</span><div class="m">0 m</div><h3>Surface</h3><ul><li>Sonar scanner live (BNB, ETH, Base, Solana)</li><li>Sonar Reports</li><li>$BLIP launch</li></ul></div>
+      <div class="depth reveal" style="--c1:#0d3446;--c2:#0a2836"><div class="m">200 m</div><h3>Twilight zone</h3><ul><li>Telegram bot: /ping in any chat</li><li>Auto-scan of new PancakeSwap pairs</li></ul></div>
+      <div class="depth reveal" style="--c1:#0a2836;--c2:#071d28"><div class="m">1,000 m</div><h3>Midnight zone</h3><ul><li>Holder watchlists and alerts</li><li>Deployer history</li><li>Holder map</li></ul></div>
+      <div class="depth reveal" style="--c1:#071d28;--c2:#03101a"><div class="m">10,994 m</div><h3>Mariana</h3><ul><li>More chains: Arbitrum, Polygon, Ton</li><li>Public API for bots and launchpads</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:0">
+  <div class="wrap faq-grid">
+    <div><div class="eyebrow">FAQ</div><h2>Radio <span class="amber">questions</span></h2></div>
+    <div>
+      <details><summary>What is $BLIP?</summary><p>$BLIP is a community token on BNB Chain built around a free rug radar. Paste any token contract on BNB, Ethereum, Base or Solana and get a risk score with the reasons behind it.</p></details>
+      <details><summary>Where does the scan data come from?</summary><p>Security checks come from the public GoPlus token security API. Price, liquidity and pair data come from DexScreener. Blip combines them, weights each flag and turns them into a 0–100 score.</p></details>
+      <details><summary>Is a low score a guarantee the token is safe?</summary><p>No. Automated scans can miss new tricks and sometimes flag safe tokens. Use the score as a first look and always do your own research.</p></details>
+      <details><summary>Do I need to connect a wallet?</summary><p>No. Scans are read-only and run from public data. Blip never asks for your wallet or signatures.</p></details>
+      <details><summary>What does holding $BLIP give me?</summary><p>The scanner stays free for everyone. Holders get the deep-scan tools as they launch: watchlists with Telegram alerts, deployer history and the holder map.</p></details>
+      <details><summary>How do I buy $BLIP?</summary><p>At launch: get a BNB Chain wallet (MetaMask, Trust Wallet, Binance Web3 Wallet), fund it with BNB and swap on PancakeSwap with the Buy button above. Ping our contract with Blip first, we'd expect nothing less.</p></details>
+      <details><summary>Is this financial advice?</summary><p>No. $BLIP is a memecoin with no intrinsic value or expectation of financial return. Nothing on this site is financial advice.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="radio" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Up periscope</div>
+    <h2>Four ships, one <span class="amber">fleet</span></h2>
+    <p class="lead">Raise the periscope and pick a contact. Scan results, rug alerts and memes from the deep.</p>
+    <div class="periscope-view reveal" id="periscope-view">
+      <div class="stars"></div><div class="moon"></div><div class="moon-path"></div>
+      <div id="fleet"></div>
+      <div class="vf"></div>
+      <div class="hud tl">PERISCOPE · DEPTH 12 m · 4 CONTACTS</div>
+      <div class="hud br" id="brg">BRG 000°</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <svg class="periscope" viewBox="0 0 70 110" aria-hidden="true"><path d="M30 30h10v80H30z" fill="#8fb3bf" stroke="#051620" stroke-width="3"/><path d="M30 14h30v18H30z" fill="#8fb3bf" stroke="#051620" stroke-width="3"/><rect x="50" y="17" width="8" height="12" rx="2" fill="#ffb000"/></svg>
+  <svg class="waves" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 100 10, 200 50, 300 30 S 500 10, 600 30 S 800 50, 900 30 S 1100 10, 1200 30 V0 H0z" fill="#08202e"/><path d="M0 30 C 100 10, 200 50, 300 30 S 500 10, 600 30 S 800 50, 900 30 S 1100 10, 1200 30" fill="none" stroke="#1e4659" stroke-width="2"/></svg>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><a href="#" class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#0d2a3a" stroke="#ffb000" stroke-width="2.5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffb000" stroke-width="1.5" opacity=".5"/><path d="M20 20 L34 12" stroke="#ffb000" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="25" r="3" fill="#ff4d3d"/></svg>$BLIP</a>
+        <p style="margin-top:14px">$BLIP is a memecoin with no intrinsic value or expectation of financial return. Scans are automated and can be wrong. Nothing here is financial advice.</p></div>
+      <div><h4>Station</h4><ul><li><a href="#scan">Sonar scanner</a></li><li><a href="#guide">Field guide</a></li><li><a href="#token">$BLIP</a></li><li><a href="#roadmap">Dive plan</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h4>Radio</h4><ul><li><a data-social="x" target="_blank" rel="noopener" href="#">X</a></li><li><a data-social="tg" target="_blank" rel="noopener" href="#">Telegram</a></li><li><a data-social="tgChat" target="_blank" rel="noopener" href="#">TG Chat</a></li><li><a data-social="tiktok" target="_blank" rel="noopener" href="#">TikTok</a></li><li><a data-email href="mailto:team@blip.best">team@blip.best</a></li></ul></div>
+    </div>
+    <div class="fbottom"><span>© 2026 Blip Sonar Station · depth 0 m · all quiet</span><a href="#" style="color:var(--amber);text-decoration:none">Surface ↑</a></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Project config: fill these in at launch ===== */
+const CONFIG = {
+  siteUrl: "https://blip.best",
+  email: "team@blip.best",
+  gecko: "https://www.geckoterminal.com/bsc/pools/0x96167922f24af184dd5226e6e8ea465b85e9e846",
+  // BEP-20 contract on BNB Smart Chain mainnet (chainId 56). Buy / Chart / BscScan links are built from it.
+  ca: "0x619b057403ff153633554b9a00a31d82efc511c1",
+  chain: "BNB Chain",
+  supply: "1,000,000",
+  // Burn schedule. totalSupply is the raw number used for percentages.
+  // After each burn: add it to `burns`, then move `next.date` 90 days ahead and paste the new lock link.
+  burn: {
+    totalSupply: 1000000,
+    burns: [
+      { amount: 100000, date: "2026-12-01T09:22:59Z", tx: "0xdbbe076ea239dcea0f203b1204bb9c7e396108fc35fcf03dc2c8e2daf4cad667" },
+    ],
+    next: { amount: 100000, date: "2027-03-01T09:22:59Z", lock: "" }, // lock: PinkLock/UNCX link for the next tranche
+  },
+  tax: "0% / 0%",
+  liquidity: "Pancake V3",
+  // Allocation bar under "Deep scan for holders" (percent of supply). TODO: final split of the vault.
+  allocation: [
+    { label: "PancakeSwap V3 liquidity (market maker)", pct: 20, color: "#ffb000" },
+    { label: "Holders", pct: 10, color: "#3fd8c0" },
+    { label: "Burned", pct: 10, color: "#ff4d3d" },
+    { label: "Vault (scheduled burns + reserves)", pct: 60, color: "#6f8a96" },
+  ],
+  socials: {
+    x: "https://x.com/blipscanner",
+    tg: "https://t.me/Blipscanner",
+    tgChat: "https://t.me/blipgroup",
+    tiktok: "https://www.tiktok.com/@blip109",
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const toast = (msg) => {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200);
+};
+/* ===== Sound: synthesized sonar effects (off until the visitor turns it on) ===== */
+const SFX = (() => {
+  let ac = null, master = null, on = false, lastBlip = 0;
+  try { on = localStorage.getItem("blip-sound") === "on"; } catch {}
+  const init = () => {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = .32;
+    // echo line shared by every sound: delay with feedback through a low-pass, like sound in water
+    const delay = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+    delay.delayTime.value = .32; fb.gain.value = .38; lp.type = "lowpass"; lp.frequency.value = 1800;
+    master.connect(ac.destination); master.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(ac.destination);
+  };
+  const tone = (freq, dur, { type = "sine", vol = .5, at = 0, slide = 0 } = {}) => {
+    if (!on || !ac) return;
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  };
+  return {
+    get on() { return on; },
+    set(v) { on = v; if (on) { init(); ac.resume(); } try { localStorage.setItem("blip-sound", on ? "on" : "off"); } catch {} },
+    unlock() { if (on) { init(); ac.resume(); } },
+    ping() { tone(1180, 1.4, { vol: .55 }); tone(2360, .25, { vol: .08 }); },
+    blip() { const n = performance.now(); if (n - lastBlip < 700) return; lastBlip = n; tone(880, .09, { vol: .12, type: "triangle" }); },
+    tick() { tone(1700, .04, { vol: .1, type: "square" }); },
+    verdict(score) {
+      if (score >= 70) { tone(220, .35, { type: "sawtooth", vol: .16 }); tone(180, .45, { type: "sawtooth", vol: .16, at: .38 }); tone(220, .35, { type: "sawtooth", vol: .12, at: .86 }); }
+      else if (score >= 40) { tone(330, .3, { type: "triangle", vol: .22 }); tone(262, .45, { type: "triangle", vol: .22, at: .3 }); }
+      else if (score >= 15) { tone(440, .3, { vol: .25 }); tone(494, .4, { vol: .25, at: .22 }); }
+      else { [523, 659, 784, 1047].forEach((f, i) => tone(f, .7, { vol: .2, at: i * .11 })); }
+    },
+  };
+})();
+const typeTo = (el, text, err = false) => {
+  el.className = "scan-status caret" + (err ? " err" : "");
+  clearInterval(el._t);
+  if (REDUCED) { el.textContent = text; return; }
+  let i = 0; el.textContent = "";
+  el._t = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(el._t); }, 16);
+};
+
+const CHAINS = { 56: { name: "BNB", scan: "https://bscscan.com/token/", ds: "bsc" }, 1: { name: "ETH", scan: "https://etherscan.io/token/", ds: "ethereum" }, 8453: { name: "BASE", scan: "https://basescan.org/token/", ds: "base" }, solana: { name: "SOL", scan: "https://solscan.io/token/", ds: "solana", sol: true } };
+
+/* ===== Sound toggle ===== */
+(() => {
+  const b = $("sound-btn");
+  const paint = () => { b.setAttribute("aria-pressed", SFX.on); $("sound-lbl").textContent = SFX.on ? "SOUND ON" : "SOUND OFF"; };
+  b.addEventListener("click", () => { SFX.set(!SFX.on); paint(); SFX.ping(); });
+  addEventListener("pointerdown", () => SFX.unlock(), { once: true });
+  paint();
+})();
+
+/* ===== Marine snow, depth gauge, reveals ===== */
+(() => {
+  const cv = $("snow"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, flakes = [];
+  const size = () => {
+    const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    flakes = Array.from({ length: Math.round(W * H / 16000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .4, v: Math.random() * .25 + .05, sw: Math.random() * 6.28, z: Math.random() * .6 + .2 }));
+  };
+  let lastY = scrollY;
+  const draw = () => {
+    const dy = scrollY - lastY; lastY = scrollY;
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      if (!REDUCED) { f.y += f.v - dy * f.z * .15; f.sw += .01; f.x += Math.sin(f.sw) * .15; }
+      if (f.y > H + 5) f.y = -5; if (f.y < -5) f.y = H + 5;
+      ctx.globalAlpha = .12 + f.z * .45;
+      ctx.fillStyle = "#cfe6ee"; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+  const loop = () => { if (!document.hidden) draw(); requestAnimationFrame(loop); };
+  size(); addEventListener("resize", size);
+  REDUCED ? draw() : requestAnimationFrame(loop);
+
+  // scrolling = diving: the hull darkens and the gauge counts metres
+  const top = [8, 32, 46], deep = [2, 9, 14];
+  const gauge = document.querySelector(".gauge");
+  const onScroll = () => {
+    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    const c = top.map((v, i) => Math.round(v + (deep[i] - v) * p));
+    document.body.style.backgroundColor = `rgb(${c[0]},${c[1]},${c[2]})`;
+    gauge.style.setProperty("--p", (p * 100).toFixed(1) + "%");
+    $("depth-mark").textContent = Math.round(p * p * 10994).toLocaleString("en-US") + " m";
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 80 + "ms"; io.observe(el); });
+})();
+
+/* ===== Captain Ping (submarine mascot) ===== */
+function subSVG(cls = "") {
+  return `<svg class="${cls}" viewBox="0 0 360 250" aria-hidden="true">
+    <ellipse cx="190" cy="236" rx="120" ry="9" fill="#000" opacity=".25"/>
+    <g class="prop"><ellipse cx="34" cy="138" rx="9" ry="34" fill="#8fb3bf" stroke="#0f2633" stroke-width="5"/></g>
+    <circle cx="40" cy="138" r="8" fill="#0f2633"/>
+    <path d="M40 138h26" stroke="#0f2633" stroke-width="8" stroke-linecap="round"/>
+    <path d="M76 112l-26-24 8-6 40 22zM76 164l-26 24 8 6 40-22z" fill="#ff7a2f" stroke="#0f2633" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 90l12-40c2-7 7-10 14-10h52c7 0 12 3 14 10l12 40z" fill="#ffc533" stroke="#0f2633" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="186" cy="66" r="7" fill="#cfe6ee" stroke="#0f2633" stroke-width="4"/><circle cx="214" cy="66" r="7" fill="#cfe6ee" stroke="#0f2633" stroke-width="4"/>
+    <path d="M152 58C146 4 254 4 248 58" fill="none" stroke="#0f2633" stroke-width="9" stroke-linecap="round"/>
+    <rect x="140" y="46" width="22" height="32" rx="9" fill="#ff4d3d" stroke="#0f2633" stroke-width="5"/>
+    <rect x="238" y="46" width="22" height="32" rx="9" fill="#ff4d3d" stroke="#0f2633" stroke-width="5"/>
+    <path d="M260 70c20 4 30 12 32 22" fill="none" stroke="#0f2633" stroke-width="5" stroke-linecap="round"/>
+    <rect x="286" y="88" width="16" height="11" rx="5" fill="#3fd8c0" stroke="#0f2633" stroke-width="4"/>
+    <path d="M70 140c0-40 52-56 140-56 76 0 128 22 128 58 0 36-50 58-128 58-90 0-140-20-140-60z" fill="#ffb000" stroke="#0f2633" stroke-width="7"/>
+    <path d="M96 116c30-18 150-24 214-4" fill="none" stroke="#ffd877" stroke-width="9" stroke-linecap="round"/>
+    <path d="M92 172c40 22 170 24 226-8" fill="none" stroke="#e39200" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#0f2633" opacity=".55"><circle cx="110" cy="150" r="3"/><circle cx="128" cy="154" r="3"/><circle cx="146" cy="157" r="3"/><circle cx="164" cy="159" r="3"/></g>
+    <rect x="104" y="166" width="62" height="22" rx="5" fill="#0f2633"/>
+    <text x="135" y="183" text-anchor="middle" font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="18" fill="#ffb000">B-1</text>
+    <circle cx="262" cy="140" r="38" fill="#cfe6ee" stroke="#0f2633" stroke-width="8"/>
+    <circle cx="262" cy="140" r="27" fill="#fff"/>
+    <circle cx="272" cy="144" r="12" fill="#0f2633"/><circle cx="276" cy="140" r="4" fill="#fff"/>
+    <path d="M235 136a27 27 0 0 1 54 0z" fill="#e39200" stroke="#0f2633" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M228 100l40 4" stroke="#0f2633" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="226" cy="180" r="9" fill="#ff7a8a" opacity=".55"/>
+    <path d="M200 184c8 6 20 6 28-2" fill="none" stroke="#0f2633" stroke-width="6" stroke-linecap="round"/>
+    <g fill="none" stroke="#e9f1ee" stroke-width="3" opacity=".7"><circle cx="16" cy="104" r="6"/><circle cx="8" cy="80" r="4"/><circle cx="20" cy="62" r="3"/></g>
+  </svg>`;
+}
+(() => {
+  const f = $("sub-frame");
+  f.insertAdjacentHTML("beforeend", subSVG("sub"));
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement("span");
+    b.className = "bubble";
+    const s = 6 + Math.random() * 14;
+    b.style.cssText = `left:${10 + Math.random() * 80}%;width:${s}px;height:${s}px;animation-delay:${-Math.random() * 6}s;animation-duration:${5 + Math.random() * 4}s`;
+    f.appendChild(b);
+  }
+})();
+
+/* ===== Strip ===== */
+$("strip").textContent = Array(4).fill("Ping before you ape ◉ Every rug leaves a blip ◉ Honeypot? Hidden owner? Unlocked LP? ◉ Free scans, no wallet ◉ ").join("");
+
+/* ===== Hero sonar ===== */
+(() => {
+  const scope = $("scope"), cv = $("sonar"), ctx = cv.getContext("2d");
+  const LABELS = [["HONEYPOT", "#ff4d3d"], ["MINT ON", "#ff4d3d"], ["LP UNLOCKED", "#ff7a2f"], ["TAX 49%", "#ff7a2f"], ["HIDDEN OWNER", "#ff4d3d"], ["WHALE 62%", "#ff7a2f"], ["CLEAR", "#3fd8c0"], ["LP BURNED", "#3fd8c0"], ["RENOUNCED", "#3fd8c0"]];
+  let S = 0, sweep = -Math.PI / 2, blips = [], rings = [], visible = true, running = false;
+  const resize = () => { const d = Math.min(devicePixelRatio || 1, 2); S = cv.clientWidth; cv.width = cv.height = S * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const addBlip = () => {
+    const [label, color] = LABELS[Math.floor(Math.random() * LABELS.length)];
+    blips.push({ a: Math.random() * Math.PI * 2, r: .25 + Math.random() * .62, label, color, glow: 0, age: 0 });
+    if (blips.length > 7) blips.shift();
+  };
+  for (let i = 0; i < 5; i++) addBlip();
+  const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; return d; };
+  const draw = () => {
+    const c = S / 2, R = S / 2 - 2;
+    ctx.clearRect(0, 0, S, S);
+    const bg = ctx.createRadialGradient(c, c, 0, c, c, R);
+    bg.addColorStop(0, "#0b3a4a"); bg.addColorStop(1, "#03121a");
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,176,0,.22)"; ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) { ctx.beginPath(); ctx.arc(c, c, R * i / 4, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
+    for (let i = 0; i < 72; i++) {
+      const a = i / 72 * Math.PI * 2, l = i % 6 ? 6 : 12;
+      ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * (R - l), c + Math.sin(a) * (R - l)); ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R); ctx.stroke();
+    }
+    // beam: a fan of thin slices fading behind the sweep line
+    const N = 36, span = 1.1;
+    for (let i = 0; i < N; i++) {
+      const a0 = sweep - span * (i + 1) / N, a1 = sweep - span * i / N;
+      ctx.fillStyle = `rgba(255,176,0,${.28 * (1 - i / N) ** 2})`;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a1); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(255,200,80,.9)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(sweep) * R, c + Math.sin(sweep) * R); ctx.stroke();
+    ctx.font = `${Math.max(14, S / 26)}px VT323, monospace`; ctx.textBaseline = "middle";
+    for (const b of blips) {
+      if (b.glow <= .02) continue;
+      const x = c + Math.cos(b.a) * b.r * R, y = c + Math.sin(b.a) * b.r * R;
+      ctx.globalAlpha = b.glow;
+      ctx.shadowColor = b.color; ctx.shadowBlur = 14;
+      ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = b.color; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 9 + (1 - b.glow) * 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.textAlign = x > c ? "right" : "left";
+      ctx.fillText(b.label, x + (x > c ? -14 : 14), y - 12);
+      ctx.globalAlpha = 1;
+    }
+    for (const g of rings) {
+      if (g.r <= 0) continue;
+      ctx.strokeStyle = `rgba(63,216,192,${g.life})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = "#ffb000"; ctx.beginPath(); ctx.arc(c, c, 4, 0, Math.PI * 2); ctx.fill();
+  };
+  const step = () => {
+    const prev = sweep;
+    sweep += .022; if (sweep > Math.PI) sweep -= Math.PI * 2;
+    for (const b of blips) {
+      if (angDiff(sweep, b.a) < angDiff(prev, b.a) || angDiff(sweep, b.a) < .03) { if (b.glow < .5 && b.r > 0) SFX.blip(); b.glow = 1; }
+      b.glow *= .992; b.age++;
+    }
+    if (Math.random() < .006) addBlip();
+    for (const g of rings) { g.r += 3; g.life -= .015; }
+    rings = rings.filter((g) => g.life > 0);
+  };
+  const loop = () => { if (!visible) { running = false; return; } step(); draw(); requestAnimationFrame(loop); };
+  const kick = () => { if (!running && !REDUCED) { running = true; requestAnimationFrame(loop); } };
+  resize();
+  addEventListener("resize", () => { resize(); draw(); });
+  scope.addEventListener("pointerdown", (e) => {
+    SFX.ping();
+    const r = cv.getBoundingClientRect();
+    rings.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 4, life: 1 }, { x: e.clientX - r.left, y: e.clientY - r.top, r: -30, life: 1.4 });
+    blips.forEach((b) => (b.glow = 1)); addBlip(); blips[blips.length - 1].glow = 1;
+    if (REDUCED) draw();
+  });
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }).observe(scope);
+  if (REDUCED) { blips.forEach((b) => (b.glow = 1)); }
+  document.fonts.ready.then(draw);
+  draw(); kick();
+})();
+
+/* ===== Scanner ===== */
+let chainId = 56, last = null;
+$("chains").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-chain]"); if (!b) return;
+  setChain(b.dataset.chain);
+});
+function setChain(v) {
+  chainId = isNaN(+v) ? v : +v;
+  document.querySelectorAll("#chains button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.chain === String(v)));
+}
+const is1 = (v) => v === "1" || v === 1;
+const EVM_RE = /^0x[0-9a-fA-F]{40}$/, SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const SOL_DEAD = ["1nc1nerator11111111111111111111111111111111", "11111111111111111111111111111111"];
+const frac = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n > 1 ? n / 100 : n; };
+/* Reshape a GoPlus Solana record so the shared checks (holders, LP, market) can read it */
+function fromSolana(r) {
+  const md = r.metadata || {};
+  const cr = Array.isArray(r.creator) ? r.creator[0] : Array.isArray(r.creators) ? r.creators[0] : r.creator;
+  const acct = (h) => ({ ...h, address: h.token_account || h.account || h.address || "", percent: String(frac(h.percent)),
+    is_locked: is1(h.is_locked) || SOL_DEAD.includes(h.token_account || h.account || h.address) ? 1 : 0 });
+  return { ...r, _sol: true, token_name: md.name, token_symbol: md.symbol, holder_count: r.holder_count,
+    holders: (r.holders || []).map(acct), lp_holders: (r.lp_holders || []).map(acct),
+    creator_address: cr?.address || "", trust_list: r.trusted_token, _creatorBad: is1(cr?.malicious_address) };
+}
+const pctTxt = (x) => (Math.round(x * 1000) / 10) + "%";
+const DEAD = ["0x000000000000000000000000000000000000dead", "0x0000000000000000000000000000000000000000"];
+const usd = (n) => n == null ? "—" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + (+n).toFixed(n < 1 ? 6 : 2);
+
+/* Turn GoPlus token + deployer security and DexScreener market data into weighted flags and a 0–100 risk score */
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ago = (ms) => { const h = ms / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.round(h) + "h" : Math.round(h / 24) + "d"; };
+function analyze(t, market, deployer) {
+  const flags = [];
+  const add = (cat, lvl, w, label, note, value = "") => flags.push({ cat, lvl, w, label, note, value });
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+
+  const sol = !!t._sol;
+  /* --- Solana (SPL) authorities --- */
+  if (sol) {
+    const st = (k) => is1(t[k]?.status);
+    if (st("freezable")) add("Contract", "bad", 30, "Freeze authority live", "Dev can freeze your tokens: Solana's honeypot");
+    else if (t.freezable) add("Contract", "ok", 0, "Freeze revoked", "Nobody can freeze wallets");
+    if (st("mintable")) add("Contract", "bad", 20, "Mint authority live", "New tokens can be printed");
+    else if (t.mintable) add("Contract", "ok", 0, "Mint revoked", "Supply is fixed");
+    if (st("balance_mutable_authority")) add("Contract", "bad", 30, "Balances can be edited", "An authority can change holdings");
+    if (st("closable")) add("Contract", "warn", 10, "Closable mint", "Token accounts can be closed by an authority");
+    if (st("metadata_mutable")) add("Contract", "warn", 5, "Metadata can change", "Name, ticker or logo can be swapped");
+    else if (t.metadata_mutable) add("Contract", "ok", 0, "Metadata locked", "Name and logo are final");
+    if (t.non_transferable === "1") add("Trading", "bad", 40, "Non-transferable", "Tokens can't be moved or sold");
+    if (String(t.default_account_state) === "2") add("Trading", "bad", 30, "Wallets start frozen", "New holders are frozen by default");
+    if (st("default_account_state_upgradable")) add("Trading", "warn", 10, "Freeze-by-default switch", "Can be turned on later");
+    const fee = (parseFloat(t.transfer_fee?.current_fee_rate?.fee_rate) || 0) / 1e4;
+    const nextFee = (parseFloat(t.transfer_fee?.scheduled_fee_rate?.fee_rate) || 0) / 1e4;
+    if (fee > .1) add("Trading", "bad", 35, "Extreme transfer fee", "Taken on every transfer and trade", pctTxt(fee));
+    else if (fee > 0) add("Trading", "warn", fee > .05 ? 15 : 5, "Transfer fee", "Taken on every transfer and trade", pctTxt(fee));
+    else add("Trading", "ok", 0, "No transfer fee", "Token-2022 fee", "0%");
+    if (nextFee > fee) add("Trading", "warn", 15, "Fee going up", "Scheduled transfer-fee change", pctTxt(nextFee));
+    if (st("transfer_fee_upgradable")) add("Trading", "bad", 15, "Fee switch", "Authority can raise the transfer fee");
+    const hooks = Array.isArray(t.transfer_hook) ? t.transfer_hook : t.transfer_hook ? [t.transfer_hook] : [];
+    if (hooks.some((h) => is1(h.malicious_address))) add("Trading", "bad", 35, "Malicious transfer hook", "Known bad program runs on every transfer");
+    else if (hooks.length) add("Trading", "warn", 15, "Transfer hook", "Custom code runs on every transfer and can block sells");
+    if (st("transfer_hook_upgradable")) add("Trading", "warn", 8, "Hook can change", "Transfer hook is upgradable");
+    if (t._creatorBad) add("Deployer", "bad", 30, "Flagged deployer", "Creator wallet is on security blacklists");
+    else if (t.creator_address) add("Deployer", "ok", 0, "Clean deployer", "No security flags on the creator wallet");
+  }
+
+  /* --- Contract --- */
+  if (t.is_open_source === "0") add("Contract", "bad", 25, "Unverified contract", "Source code not published");
+  else if (is1(t.is_open_source)) add("Contract", "ok", 0, "Verified contract", "Source code is public");
+  if (t.is_true_token === "0") add("Contract", "bad", 40, "Fake token", "Copies the name of a known token");
+  if (is1(t.is_airdrop_scam)) add("Contract", "bad", 40, "Airdrop scam", "Known scam airdrop token");
+  if (is1(t.is_mintable)) add("Contract", "bad", 15, "Mint enabled", "New tokens can be printed");
+  else if (t.is_mintable === "0") add("Contract", "ok", 0, "No mint", "Supply can't be increased");
+  if (is1(t.hidden_owner)) add("Contract", "bad", 20, "Hidden owner", "Ownership kept through a back door");
+  if (is1(t.can_take_back_ownership)) add("Contract", "bad", 20, "Ownership reclaimable", "Renounce can be reversed");
+  if (is1(t.owner_change_balance)) add("Contract", "bad", 30, "Owner can edit balances", "Your tokens can be changed");
+  if (is1(t.selfdestruct)) add("Contract", "bad", 20, "Self-destruct", "Contract can delete itself");
+  if (is1(t.gas_abuse)) add("Contract", "bad", 20, "Gas abuse", "Burns buyers' gas on transfers");
+  if (is1(t.is_proxy)) add("Contract", "warn", 10, "Upgradeable proxy", "Code can be swapped later");
+  if (is1(t.external_call)) add("Contract", "warn", 10, "External calls", "Transfers call other contracts");
+  const owner = (t.owner_address || "").toLowerCase();
+  if (sol) {} else if (!owner || DEAD.includes(owner)) add("Contract", "ok", 0, "Ownership renounced", "No owner address");
+  else add("Contract", "warn", 3, "Owner active", "Contract still has an owner", owner.slice(0, 6) + "…" + owner.slice(-4));
+  if (is1(t.trust_list)) add("Contract", "ok", 0, "Trusted token", "On GoPlus trust list");
+
+  /* --- Trading --- */
+  if (is1(t.is_honeypot)) add("Trading", "bad", 60, "Honeypot", "Sell simulation fails", "CAN'T SELL");
+  else if (t.is_honeypot !== undefined) add("Trading", "ok", 0, "Sellable", "Sell simulation passed");
+  if (is1(t.cannot_buy)) add("Trading", "bad", 30, "Can't buy", "Buys are blocked");
+  if (is1(t.cannot_sell_all)) add("Trading", "bad", 25, "Can't sell full balance", "Only partial sells go through");
+  const bt = num(t.buy_tax) || 0, stx = num(t.sell_tax) || 0, mx = Math.max(bt, stx);
+  if (sol) {} else if (mx > .3) add("Trading", "bad", 35, "Extreme tax", "Buy / sell", `${pctTxt(bt)} / ${pctTxt(stx)}`);
+  else if (mx > .1) add("Trading", "warn", 15, "High tax", "Buy / sell", `${pctTxt(bt)} / ${pctTxt(stx)}`);
+  else add("Trading", "ok", 0, "Low tax", "Buy / sell", `${pctTxt(bt)} / ${pctTxt(stx)}`);
+  const tt = num(t.transfer_tax);
+  if (tt != null && tt > .1) add("Trading", "warn", 10, "Transfer tax", "Charged on wallet-to-wallet moves", pctTxt(tt));
+  if (is1(t.slippage_modifiable) || is1(t.personal_slippage_modifiable)) add("Trading", "bad", 15, "Tax switch", "Owner can change tax rates");
+  if (is1(t.transfer_pausable)) add("Trading", "warn", 15, "Trading can be paused", "Owner can freeze transfers");
+  if (is1(t.is_blacklisted)) add("Trading", "warn", 10, "Blacklist", "Wallets can be blocked");
+  if (is1(t.is_whitelisted)) add("Trading", "warn", 8, "Whitelist", "Only approved wallets may trade at times");
+  if (is1(t.anti_whale_modifiable)) add("Trading", "warn", 8, "Adjustable max-tx", "Owner can shrink sell size limits");
+  if (is1(t.trading_cooldown)) add("Trading", "warn", 8, "Trade cooldown", "Forced wait between trades");
+  if (market && market.buys24 != null) {
+    const by = market.buys24, sl = market.sells24 || 0;
+    if (by >= 20 && sl === 0) add("Trading", "bad", 30, "Nobody is selling", "24h buys / sells", `${by} / 0`);
+    else if (by >= 20 && sl / by < .1) add("Trading", "warn", 12, "Very few sells", "24h buys / sells", `${by} / ${sl}`);
+    else if (by + sl > 0) add("Trading", "ok", 0, "Two-way trading", "24h buys / sells", `${by} / ${sl}`);
+  }
+
+  /* --- Liquidity --- */
+  const lp = t.lp_holders || [];
+  if (lp.length) {
+    const safe = (h) => is1(h.is_locked) || DEAD.includes((h.address || "").toLowerCase());
+    const locked = lp.reduce((s, h) => s + (safe(h) ? num(h.percent) || 0 : 0), 0);
+    if (locked < .5) add("Liquidity", "bad", 20, "Liquidity unlocked", "Locked or burned LP", pctTxt(locked));
+    else if (locked < .9) add("Liquidity", "warn", 8, "Liquidity partly locked", "Locked or burned LP", pctTxt(locked));
+    else add("Liquidity", "ok", 0, "Liquidity locked", "Locked or burned LP", pctTxt(Math.min(locked, 1)));
+    const devs = [owner, (t.creator_address || "").toLowerCase()].filter((a) => a && !DEAD.includes(a));
+    const devLp = lp.filter((h) => !safe(h) && devs.includes((h.address || "").toLowerCase())).reduce((s, h) => s + (num(h.percent) || 0), 0);
+    if (devLp > .2) add("Liquidity", "bad", 10, "Dev holds the LP", "Deployer / owner can pull it", pctTxt(devLp));
+  } else add("Liquidity", "warn", 8, "No LP data", "Couldn't find a liquidity pool");
+  if (market?.createdAt) {
+    const age = Date.now() - market.createdAt;
+    if (age < 36e5) add("Liquidity", "warn", 15, "Brand-new pool", "Pool age", ago(age));
+    else if (age < 864e5) add("Liquidity", "warn", 8, "Fresh pool", "Pool age", ago(age));
+    else add("Liquidity", "ok", 0, "Pool age", "Time since the pool opened", ago(age));
+  }
+  const liq = market?.liq != null ? +market.liq : null;
+  if (liq != null && !isNaN(liq) && liq > 0 && market.vol24 != null && market.vol24 / liq > 30)
+    add("Liquidity", "warn", 8, "Suspicious volume", "24h volume vs pool size", Math.round(market.vol24 / liq) + "×");
+
+  /* --- Holders --- */
+  const pairSet = new Set((market?.pairs || []).map((a) => a.toLowerCase()));
+  const holders = (t.holders || []).filter((h) => {
+    const a = (h.address || "").toLowerCase();
+    return !is1(h.is_locked) && !DEAD.includes(a) && !pairSet.has(a) && !/swap|pool|pair|lp\b|raydium|orca|meteora|pump|bonding|vault/i.test(h.tag || "");
+  });
+  if (holders.length) {
+    const top = holders.slice(0, 10).reduce((s, h) => s + (num(h.percent) || 0), 0);
+    const one = Math.max(...holders.map((h) => num(h.percent) || 0));
+    if (top > .5) add("Holders", "warn", 15, "Whale nest", "Top-10 wallets hold (pools excluded)", pctTxt(top));
+    else add("Holders", "ok", 0, "Spread holders", "Top-10 wallets hold (pools excluded)", pctTxt(top));
+    if (one > .2) add("Holders", "warn", 10, "Single whale", "Largest wallet holds", pctTxt(one));
+  }
+  const devBag = Math.max(num(t.owner_percent) || 0, num(t.creator_percent) || 0);
+  if (devBag > .2) add("Holders", "bad", 15, "Dev holds a big bag", "Owner / deployer share of supply", pctTxt(devBag));
+  else if (devBag > .05) add("Holders", "warn", 8, "Dev bag", "Owner / deployer share of supply", pctTxt(devBag));
+  const hc = num(t.holder_count);
+  if (hc != null && hc < 100) add("Holders", "warn", 8, "Few holders", "Wallets holding the token", String(hc));
+
+  /* --- Deployer --- */
+  if (is1(t.honeypot_with_same_creator)) add("Deployer", "bad", 25, "Serial honeypot maker", "Deployer launched honeypots before");
+  if (deployer) {
+    const bad = ["honeypot_related_address", "phishing_activities", "stealing_attack", "blackmail_activities", "cybercrime", "money_laundering", "financial_crime", "sanctioned", "darkweb_transactions", "fake_kyc", "mixer"].filter((k) => is1(deployer[k]));
+    const prior = num(deployer.number_of_malicious_contracts_created) || 0;
+    if (bad.length || prior > 0) add("Deployer", "bad", 30, "Flagged deployer", prior > 0 ? `${prior} malicious contract${prior > 1 ? "s" : ""} before` : "Wallet is on security blacklists", bad[0] ? bad[0].replace(/_/g, " ") : "");
+    else if (!is1(t.honeypot_with_same_creator)) add("Deployer", "ok", 0, "Clean deployer", "No security flags on the creator wallet");
+  }
+
+  /* --- Market --- */
+  if (market?.change24 != null && market.change24 <= -70) add("Market", "warn", 10, "Price crashed", "24h price change", Math.round(market.change24) + "%");
+  if (is1(t.is_in_cex?.listed)) add("Market", "ok", 0, "CEX listed", "Trades on a centralized exchange", (t.is_in_cex.cex_list || []).slice(0, 2).join(", "));
+  if (t.is_in_dex === "0") add("Market", "warn", 8, "Not on a DEX", "No decentralized trading pair");
+  if (t.other_potential_risks) add("Market", "warn", 5, "Other risk noted", String(t.other_potential_risks).slice(0, 90));
+
+  /* --- Pool depth: thin adds risk; deep takes a little off, but never while red flags stand --- */
+  if (liq != null && !isNaN(liq)) {
+    const clean = !flags.some((f) => f.lvl === "bad");
+    if (liq < 10e3) add("Liquidity", "bad", 15, "Thin liquidity", "Pool depth", usd(liq));
+    else if (liq < 50e3) add("Liquidity", "warn", 8, "Shallow liquidity", "Pool depth", usd(liq));
+    else if (liq < 100e3) add("Liquidity", "ok", 0, "Decent liquidity", "Pool depth", usd(liq));
+    else if (!clean) add("Liquidity", "ok", 0, "Deep liquidity", "No bonus while red flags stand", usd(liq));
+    else if (liq < 1e6) add("Liquidity", "ok", -5, "Deep liquidity", "Pool depth · −5 risk", usd(liq));
+    else add("Liquidity", "ok", -10, "Very deep liquidity", "Pool depth · −10 risk", usd(liq));
+  }
+
+  const order = { bad: 0, warn: 1, ok: 2 };
+  flags.sort((a, b) => order[a.lvl] - order[b.lvl] || b.w - a.w);
+  const score = Math.max(0, Math.min(100, flags.reduce((s, f) => s + f.w, 0)));
+  return { flags, score };
+}
+const verdictFor = (s) => s >= 70 ? ["RUG INBOUND", "#ff4d3d"] : s >= 40 ? ["SHARK SIGHTED", "#ff7a2f"] : s >= 15 ? ["CHOPPY SEAS", "#ffb000"] : ["CLEAR WATERS", "#3fd8c0"];
+
+const DEMOS = [
+  { addr: "0x5a4c00000000000000000000000000000000dead", market: { price: 0.00000421, liq: 18400, createdAt: Date.now() - 3 * 36e5, buys24: 412, sells24: 0, vol24: 61000, change24: 340 }, deployer: { honeypot_related_address: "1", number_of_malicious_contracts_created: "4" }, line: "this one bites", t: {
+    token_name: "Shark Bait Inu", token_symbol: "SHARKBAIT", holder_count: "2318",
+    is_honeypot: "1", buy_tax: "0.05", sell_tax: "0.99", slippage_modifiable: "1", is_open_source: "1", is_mintable: "1",
+    hidden_owner: "1", owner_address: "0x9a1f00000000000000000000000000000000beef", transfer_pausable: "1",
+    lp_holders: [{ address: "0x9a1f00000000000000000000000000000000beef", percent: "0.97", is_locked: 0 }],
+    holders: [{ address: "0xa", percent: "0.41" }, { address: "0xb", percent: "0.12" }, { address: "0xc", percent: "0.08" }] } },
+  { addr: "0x71de00000000000000000000000000000000c0de", market: { price: 0.00182, liq: 96400, createdAt: Date.now() - 9 * 864e5, buys24: 1180, sells24: 860, vol24: 240000, change24: -8 }, deployer: {}, line: "proceed with a life jacket", t: {
+    token_name: "Mid Tide", token_symbol: "MIDTIDE", holder_count: "6904", owner_percent: "0.08", is_mintable: "0",
+    is_honeypot: "0", buy_tax: "0.04", sell_tax: "0.12", is_open_source: "1", is_proxy: "1", owner_address: "0x4b2e00000000000000000000000000000000aaaa",
+    lp_holders: [{ address: "0x000000000000000000000000000000000000dead", percent: "0.72", is_locked: 0 }, { address: "0x4b2e00000000000000000000000000000000aaaa", percent: "0.28", is_locked: 0 }],
+    holders: [{ address: "0xa", percent: "0.18" }, { address: "0xb", percent: "0.09" }, { address: "0xc", percent: "0.07" }] } },
+  { addr: "0xc1ea00000000000000000000000000000000f00d", market: { price: 0.0417, liq: 1240000, createdAt: Date.now() - 410 * 864e5, buys24: 5210, sells24: 4890, vol24: 2900000, change24: 3 }, deployer: {}, line: "clear waters, captain", t: {
+    token_name: "Safe Harbor", token_symbol: "HARBOR", holder_count: "41288", is_mintable: "0", is_in_cex: { listed: "1", cex_list: ["Binance", "OKX"] },
+    is_honeypot: "0", buy_tax: "0", sell_tax: "0", is_open_source: "1", owner_address: "0x0000000000000000000000000000000000000000",
+    lp_holders: [{ address: "0x000000000000000000000000000000000000dead", percent: "0.99", is_locked: 1 }],
+    holders: [{ address: "0xa", percent: "0.06" }, { address: "0xb", percent: "0.04" }, { address: "0xc", percent: "0.03" }] } },
+];
+let demoIx = 0;
+
+function render(t, addr, chain, market, demo, deployer) {
+  const { flags, score } = analyze(t, market, deployer);
+  const [verdict, color] = verdictFor(score);
+  last = { name: t.token_name || "Unknown token", symbol: t.token_symbol || "???", addr, chain: CHAINS[chain].name, score, verdict, color, flags, demo };
+  $("r-sym").textContent = "$" + last.symbol.slice(0, 14);
+  $("r-name").textContent = `${last.name} · ${last.chain}`;
+  $("r-demo").hidden = !demo;
+  $("r-verdict").textContent = verdict; $("r-verdict").style.color = color;
+  const arc = $("dial-arc");
+  arc.style.transition = "none"; arc.style.strokeDashoffset = 251.3; void arc.getBoundingClientRect(); arc.style.transition = "";
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = 251.3 * (1 - score / 100);
+  const num = $("r-score"); num.style.color = color;
+  const t0 = performance.now(), from = 0;
+  const tick = (now) => { const k = Math.min(1, (now - t0) / (REDUCED ? 1 : 1000)); num.textContent = Math.round(from + (score - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  $("m-price").textContent = market?.price != null ? usd(+market.price) : "—";
+  $("m-liq").textContent = market?.liq != null ? usd(market.liq) : "—";
+  $("m-holders").textContent = t.holder_count ? (+t.holder_count).toLocaleString("en-US") : "—";
+  const li = (f, i) => `<li style="--i:${i}"><i class="lamp ${f.lvl}"></i><span>${esc(f.label)}<small>${esc(f.cat)} · ${esc(f.note)}</small></span><em>${esc(f.value)}</em></li>`;
+  const risky = flags.filter((f) => f.lvl !== "ok"), passed = flags.filter((f) => f.lvl === "ok");
+  $("r-flags").innerHTML = (risky.length ? risky.map(li).join("") : `<li style="--i:0"><i class="lamp ok"></i><span>No warnings<small>Every check came back clean</small></span><em></em></li>`)
+    + (passed.length ? `<li class="passed"><details><summary>✓ ${passed.length} check${passed.length > 1 ? "s" : ""} passed</summary><ul class="flags">${passed.map(li).join("")}</ul></details></li>` : "");
+  document.fonts.ready.then(() => drawReport(last));
+}
+
+async function scan(addr) {
+  const st = $("scan-status");
+  typeTo(st, `> pinging ${addr.slice(0, 6)}…${addr.slice(-4)} on ${CHAINS[chainId].name}`);
+  $("ping-btn").disabled = true;
+  document.querySelector(".console").classList.add("pinging"); SFX.ping();
+  try {
+    const SOL = CHAINS[chainId].sol;
+    const [sec, ds] = await Promise.allSettled([
+      fetch(SOL ? `https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=${addr}`
+                : `https://api.gopluslabs.io/api/v1/token_security/${chainId}?contract_addresses=${addr}`).then((r) => r.json()),
+      fetch(`https://api.dexscreener.com/latest/dex/tokens/${addr}`).then((r) => r.json()),
+    ]);
+    if (sec.status !== "fulfilled") throw new Error("net");
+    const res = sec.value?.result || {};
+    const raw = SOL ? (res[addr] || Object.values(res)[0]) : res[addr.toLowerCase()];
+    const t = raw && SOL ? fromSolana(raw) : raw;
+    if (!t || !Object.keys(t).length) { typeTo(st, `> no echo. token not found on ${CHAINS[chainId].name}. wrong chain?`, true); return; }
+    let market = null;
+    if (ds.status === "fulfilled") {
+      const pairs = (ds.value?.pairs || []).filter((p) => p.chainId === CHAINS[chainId].ds).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+      const p0 = pairs[0];
+      if (p0) market = { price: p0.priceUsd, liq: p0.liquidity?.usd, pairs: pairs.map((p) => p.pairAddress),
+        createdAt: Math.min(...pairs.map((p) => p.pairCreatedAt || Infinity).filter(isFinite)) || null,
+        buys24: pairs.reduce((s, p) => s + (p.txns?.h24?.buys || 0), 0), sells24: pairs.reduce((s, p) => s + (p.txns?.h24?.sells || 0), 0),
+        vol24: pairs.reduce((s, p) => s + (p.volume?.h24 || 0), 0), change24: p0.priceChange?.h24 ?? null };
+    }
+    let deployer = null;
+    if (!SOL && EVM_RE.test(t.creator_address || "")) {
+      typeTo(st, "> echo in. checking the deployer's record");
+      try {
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+        const r = await fetch(`https://api.gopluslabs.io/api/v1/address_security/${t.creator_address}?chain_id=${chainId}`, { signal: ctl.signal }).then((x) => x.json());
+        clearTimeout(tm); deployer = r?.result || null;
+      } catch {}
+    }
+    render(t, addr, chainId, market, false, deployer);
+    SFX.verdict(last.score);
+    typeTo(st, `> echo received. ${last.flags.filter((f) => f.lvl !== "ok").length} warnings`);
+    $("results").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" });
+  } catch {
+    typeTo(st, "> signal lost. scanner unreachable, try again or run the demo", true);
+  } finally { $("ping-btn").disabled = false; document.querySelector(".console").classList.remove("pinging"); }
+}
+$("scan-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const a = $("addr").value.trim();
+  if (SOL_RE.test(a) && !a.startsWith("0x")) { if (!CHAINS[chainId].sol) setChain("solana"); }
+  else if (EVM_RE.test(a)) { if (CHAINS[chainId].sol) { typeTo($("scan-status"), "> that's an EVM address. pick BNB, ETH or BASE", true); SFX.tick(); return; } }
+  else { typeTo($("scan-status"), "> invalid target. paste a 0x… contract or a Solana mint address", true); SFX.tick(); return; }
+  scan(a);
+});
+const runDemo = () => {
+  const d = DEMOS[demoIx++ % DEMOS.length];
+  document.getElementById("scan").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" });
+  const st = $("scan-status");
+  typeTo(st, `> demo target locked: $${d.t.token_symbol}. pinging`);
+  $("results").style.opacity = ".35";
+  const con = document.querySelector(".console"); con.classList.add("pinging"); SFX.ping();
+  setTimeout(() => {
+    $("results").style.opacity = ""; con.classList.remove("pinging");
+    render(d.t, d.addr, 56, d.market, true, d.deployer);
+    SFX.verdict(last.score);
+    typeTo(st, `> echo received. ${d.line}`);
+    document.querySelectorAll("[data-demo-label]").forEach((b) => (b.textContent = "Run another demo"));
+  }, REDUCED ? 0 : 800);
+};
+document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", runDemo));
+
+/* ===== Sonar Report card ===== */
+const rc = $("report"), rx = rc.getContext("2d");
+function drawReport(d) {
+  const W = rc.width, H = rc.height, x0 = 70, x1 = W - 70;
+  const stencil = (s) => `900 ${s}px "Big Shoulders Stencil Display", Impact, sans-serif`;
+  const mono = (s, w = 400) => `${w} ${s}px "JetBrains Mono", monospace`;
+  const crt = (s) => `${s}px VT323, monospace`;
+  rx.fillStyle = "#08202e"; rx.fillRect(0, 0, W, H);
+  // dossier paper
+  rx.save();
+  rx.fillStyle = "#f3ead7"; rx.beginPath(); rx.roundRect(36, 36, W - 72, H - 72, 18); rx.fill();
+  rx.strokeStyle = "#cdbf9f"; rx.lineWidth = 2; rx.setLineDash([8, 8]); rx.beginPath(); rx.roundRect(56, 56, W - 112, H - 112, 10); rx.stroke(); rx.setLineDash([]);
+  let y = 150;
+  rx.fillStyle = "#10222c"; rx.textAlign = "left"; rx.textBaseline = "alphabetic";
+  rx.font = stencil(96); rx.fillText("SONAR REPORT", x0 + 10, y);
+  rx.font = mono(24, 600); rx.fillStyle = "#b0420f"; rx.textAlign = "right";
+  rx.fillText("№ " + String(Math.floor(Math.random() * 90000) + 10000), x1 - 10, y - 50);
+  rx.fillText(d.demo ? "DEMO TARGET" : "CLASSIFIED", x1 - 10, y - 16);
+  y += 40; rx.textAlign = "left"; rx.fillStyle = "#6b5a33"; rx.font = mono(24);
+  rx.fillText(`${new Date().toLocaleDateString("en-US", { dateStyle: "medium" })} · chain ${d.chain} · ${d.addr.slice(0, 8)}…${d.addr.slice(-6)}`, x0 + 10, y);
+  y += 36; rx.strokeStyle = "#10222c"; rx.lineWidth = 3; rx.beginPath(); rx.moveTo(x0 + 10, y); rx.lineTo(x1 - 10, y); rx.stroke();
+  // target + score ring
+  y += 80; rx.fillStyle = "#10222c"; rx.font = stencil(110); rx.fillText("$" + d.symbol.slice(0, 10), x0 + 10, y);
+  rx.font = mono(28); rx.fillStyle = "#4a5a63"; rx.fillText(d.name.slice(0, 32), x0 + 14, y + 44);
+  const cx = x1 - 140, cy = y + 40, R = 96;
+  rx.lineWidth = 26; rx.strokeStyle = "#e3d6b8"; rx.beginPath(); rx.arc(cx, cy, R, 0, Math.PI * 2); rx.stroke();
+  rx.strokeStyle = d.color; rx.lineCap = "round"; rx.beginPath(); rx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.02, d.score / 100)); rx.stroke(); rx.lineCap = "butt";
+  rx.fillStyle = "#10222c"; rx.textAlign = "center"; rx.font = crt(108); rx.fillText(d.score, cx, cy + 28);
+  rx.font = mono(18, 600); rx.fillStyle = "#6b5a33"; rx.fillText("RISK / 100", cx, cy + 58);
+  // flags
+  y += 150; rx.textAlign = "left"; rx.font = mono(22, 600); rx.fillStyle = "#b0420f"; rx.fillText("SONAR CONTACTS", x0 + 10, y);
+  y += 20;
+  const colors = { bad: "#e2341f", warn: "#d98a00", ok: "#1f9c88" };
+  d.flags.slice(0, 7).forEach((f) => {
+    y += 64;
+    rx.fillStyle = colors[f.lvl]; rx.beginPath(); rx.arc(x0 + 26, y - 10, 12, 0, Math.PI * 2); rx.fill();
+    rx.fillStyle = "#10222c"; rx.font = `700 34px "Instrument Sans", sans-serif`; rx.fillText(f.label, x0 + 56, y);
+    if (f.value) { rx.textAlign = "right"; rx.font = mono(28, 600); rx.fillText(f.value, x1 - 10, y); rx.textAlign = "left"; }
+  });
+  // verdict stamp
+  rx.save(); rx.translate(W / 2 + 120, H - 300); rx.rotate(-.16);
+  rx.strokeStyle = rx.fillStyle = d.color === "#ffb000" ? "#c98500" : d.color === "#3fd8c0" ? "#1f9c88" : d.color;
+  rx.lineWidth = 8; rx.font = stencil(84);
+  const tw = rx.measureText(d.verdict).width + 60;
+  rx.beginPath(); rx.roundRect(-tw / 2, -62, tw, 112, 14); rx.stroke();
+  rx.textAlign = "center"; rx.textBaseline = "middle"; rx.fillText(d.verdict, 0, -4);
+  rx.restore(); rx.textBaseline = "alphabetic";
+  // footer
+  rx.fillStyle = "#10222c"; rx.fillRect(x0 + 10, H - 170, x1 - x0 - 20, 3);
+  rx.font = stencil(54); rx.textAlign = "left"; rx.fillText("$BLIP", x0 + 10, H - 104);
+  rx.font = mono(24); rx.fillStyle = "#4a5a63"; rx.textAlign = "right";
+  rx.fillText("ping yours at", x1 - 10, H - 130);
+  rx.font = mono(28, 600); rx.fillStyle = "#b0420f"; rx.fillText(CONFIG.siteUrl.replace(/^https?:\/\//, ""), x1 - 10, H - 92);
+  rx.restore();
+  const text = `Sonar report for $${d.symbol}: ${d.score}/100 — ${d.verdict} ◉\n${d.flags.filter((f) => f.lvl === "bad").slice(0, 3).map((f) => "🔴 " + f.label).join("\n")}\n\nPing before you ape 👉 ${CONFIG.siteUrl}\n$BLIP`;
+  $("share-btn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text);
+}
+$("dl-btn").addEventListener("click", () => { const a = document.createElement("a"); a.download = `sonar-report-${last?.symbol || "blip"}.png`; a.href = rc.toDataURL("image/png"); a.click(); });
+$("copy-btn").addEventListener("click", () => rc.toBlob(async (b) => {
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); toast("Report copied"); }
+  catch { toast("Your browser can't copy images. Use Download"); }
+}));
+
+// first frame: show the demo result so the station never looks empty
+render(DEMOS[0].t, DEMOS[0].addr, 56, DEMOS[0].market, true, DEMOS[0].deployer); demoIx = 1;
+Promise.all(['900 40px "Big Shoulders Stencil Display"', '40px VT323', '400 20px "JetBrains Mono"', '600 20px "JetBrains Mono"', '700 20px "Instrument Sans"'].map((f) => document.fonts.load(f))).catch(() => {}).then(() => last && drawReport(last));
+
+/* ===== Periscope fleet (socials) ===== */
+(() => {
+  const SHIPS = [
+    { key: "x", name: "X", note: "alerts", color: "#0f1a14", ic: '<path fill="#fff" d="M18.9 2H22l-7.2 8.2L23.3 22h-6.6l-5.2-6.8L5.6 22H2.5l7.7-8.8L2 2h6.8l4.7 6.2L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z"/>', x: "18%", y: "66%", s: .9, x2: "28%", y2: "50%", s2: .78 },
+    { key: "tg", name: "TELEGRAM", note: "news", color: "#2f8be6", ic: '<path fill="#fff" d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6L20.5 3c.9-.3 1.7.2 1.4 1.3Z"/>', x: "41%", y: "78%", s: 1.05, x2: "74%", y2: "54%", s2: .82 },
+    { key: "tgChat", name: "TG CHAT", note: "crew", color: "#ffb000", ic: '<g fill="none" stroke="#10222c" stroke-width="2.4" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-linecap="round" stroke-width="3"/></g>', x: "63%", y: "64%", s: .82, x2: "28%", y2: "82%", s2: 1 },
+    { key: "tiktok", name: "TIKTOK", note: "autopsies", color: "#ff3d7f", ic: '<path fill="#fff" d="M16.6 3c.4 2.4 1.9 3.9 4.4 4.1v3.3c-1.6.1-3-.4-4.4-1.3v6.2c0 4-3.3 6.3-6.6 5.6-4.4-.9-5.6-6.6-2.3-9.2 1.2-.9 2.7-1.3 4.3-1.1v3.4c-1.7-.5-3.3.6-3 2.3.3 1.6 2.4 2.2 3.5 1 .4-.5.6-1.1.6-1.7V3h3.5Z"/>', x: "85%", y: "80%", s: 1.1, x2: "73%", y2: "88%", s2: 1.05 },
+  ];
+  const ship = (sh, i) => `<a class="ship" data-social="${sh.key}" target="_blank" rel="noopener" aria-label="${sh.name}"
+      style="--x:${sh.x};--y:${sh.y};--s:${sh.s};--mx2:${sh.x2};--my2:${sh.y2};--s2:${sh.s2};--dl:${-i * 1.1}s">
+    <span class="lock"></span>
+    <svg viewBox="0 0 200 150" aria-hidden="true">
+      <path d="M100 96V12" stroke="#0f2633" stroke-width="5"/>
+      <path d="M103 12h60l-9 19 9 19h-60z" fill="${sh.color}" stroke="#0f2633" stroke-width="4" stroke-linejoin="round"/>
+      <svg x="114" y="19" width="24" height="24" viewBox="0 0 24 24">${sh.ic}</svg>
+      <rect x="60" y="72" width="76" height="26" rx="4" fill="#e9f1ee" stroke="#0f2633" stroke-width="4"/>
+      <circle cx="78" cy="85" r="4.5" fill="#ffb000"/><circle cx="98" cy="85" r="4.5" fill="#ffb000"/><circle cx="118" cy="85" r="4.5" fill="#ffb000"/>
+      <path d="M14 98h176l-20 34H36z" fill="#4d7686" stroke="#0f2633" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M24 108h156" stroke="${sh.color === "#0f1a14" ? "#ffb000" : sh.color}" stroke-width="5"/>
+      <text x="102" y="127" text-anchor="middle" font-family="Big Shoulders Stencil Display, Impact, sans-serif" font-weight="900" font-size="17" fill="#0f2633" letter-spacing="1">${sh.name}</text>
+      <path d="M26 138c20-8 40 8 60 0s40 8 60 0 30 6 40 0" fill="none" stroke="rgba(233,241,238,.55)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <span class="tag">${String(i + 1).padStart(2, "0")} · ${sh.name} <small>${sh.note}</small></span>
+  </a>`;
+  const swell = (top, color, d, op) => `<svg class="swell" style="top:${top};--d:${d}s;opacity:${op}" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q 75 0 150 20 T 300 20 T 450 20 T 600 20 T 750 20 T 900 20 T 1050 20 T 1200 20 V40 H0z" fill="${color}"/></svg>`;
+  $("fleet").innerHTML = swell("calc(var(--hz) + 4%)", "#0e3c4f", 22, .9) + SHIPS.map(ship).join("") + swell("calc(100% - 46px)", "#05202c", 12, 1);
+  const view = $("periscope-view");
+  view.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    view.style.setProperty("--mx", x + "px"); view.style.setProperty("--my", y + "px");
+    view.classList.add("aiming");
+    $("brg").textContent = "BRG " + String(Math.round((x / r.width) * 180 - 90 + 360) % 360).padStart(3, "0") + "°";
+  });
+  view.addEventListener("pointerleave", () => view.classList.remove("aiming"));
+  view.querySelectorAll(".ship").forEach((sh) => sh.addEventListener("pointerenter", () => SFX.tick()));
+})();
+
+/* ===== Token block & socials ===== */
+const CA_OK = /^0x[0-9a-fA-F]{40}$/.test(CONFIG.ca);
+const LINKS = CA_OK ? { buy: `https://pancakeswap.finance/swap?chain=bsc&outputCurrency=${CONFIG.ca}`, chart: `https://dexscreener.com/bsc/${CONFIG.ca}`, scan: `https://bscscan.com/token/${CONFIG.ca}` } : {};
+$("ca-text").textContent = CA_OK ? CONFIG.ca : "Coming soon — CA will be posted here";
+$("st-chain").textContent = CONFIG.chain; $("st-supply").textContent = CONFIG.supply; $("st-tax").textContent = CONFIG.tax; $("st-lp").textContent = CONFIG.liquidity;
+const setLink = (el, url) => { if (url) el.href = url; else { el.removeAttribute("href"); el.setAttribute("aria-disabled", "true"); } };
+setLink($("buy-link"), LINKS.buy); setLink($("chart-link"), LINKS.chart); setLink($("scan-link"), LINKS.scan); setLink($("gecko-link"), CONFIG.gecko);
+document.querySelectorAll("[data-email]").forEach((a) => { a.href = "mailto:" + CONFIG.email; a.textContent = CONFIG.email; });
+if (CA_OK) $("soon-note").hidden = true;
+$("ca-copy").addEventListener("click", async () => {
+  if (!CA_OK) return toast("CA goes live at launch");
+  try { await navigator.clipboard.writeText(CONFIG.ca); toast("CA copied"); } catch { toast("Copy failed — select it manually"); }
+});
+$("alloc").innerHTML = `<div class="bar">${CONFIG.allocation.map((a) => `<i style="width:${a.pct}%;background:${a.color}"></i>`).join("")}</div>
+  <div class="keys">${CONFIG.allocation.map((a) => `<span style="--c:${a.color}">${a.pct}% · ${a.label}</span>`).join("")}</div>`;
+document.querySelectorAll("[data-social]").forEach((a) => {
+  const url = CONFIG.socials[a.dataset.social];
+  if (url) a.href = url;
+  else { a.removeAttribute("href"); a.setAttribute("role", "link"); a.tabIndex = 0; a.addEventListener("click", (e) => { e.preventDefault(); toast("Channel opens at launch"); }); }
+});
+/* ===== Burn schedule ===== */
+(() => {
+  const B = CONFIG.burn; if (!B) return;
+  const fmt = (n) => n.toLocaleString("en-US");
+  const pct = (n) => { const v = n / B.totalSupply * 100; return (Number.isInteger(v) ? v : v.toFixed(2)) + "%"; };
+  const burned = B.burns.reduce((a, b) => a + b.amount, 0);
+  $("burn-pct").textContent = pct(burned);
+  $("burn-total").innerHTML = `${fmt(burned)} BLIP<br>sent to 0x…dEaD`;
+  $("burn-bar").style.width = Math.min(100, burned / B.totalSupply * 100) + "%";
+  $("burn-next-bar").style.width = Math.min(100, (burned + (B.next ? B.next.amount : 0)) / B.totalSupply * 100) + "%";
+  const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  $("burn-log").innerHTML = B.burns.map((b, i) => `<li><span>#${i + 1} · ${day(b.date)} · ${fmt(b.amount)} BLIP (${pct(b.amount)})</span><a href="https://bscscan.com/tx/${b.tx}" target="_blank" rel="noopener">View tx ↗</a></li>`).join("")
+    + (B.next && B.next.lock ? `<li><span>Next tranche locked until burn day</span><a href="${B.next.lock}" target="_blank" rel="noopener">View lock ↗</a></li>` : "");
+  if (!B.next) { $("burn").querySelector("h3").textContent = "All scheduled burns done"; $("burn-clock").hidden = true; return; }
+  const target = new Date(B.next.date).getTime();
+  $("burn-amt").textContent = `${pct(B.next.amount)} of supply`;
+  $("burn-when").textContent = `${fmt(B.next.amount)} BLIP goes to the dead address on ${day(B.next.date)}, ${new Date(B.next.date).toISOString().slice(11, 16)} UTC. Then the next 10% gets queued for 90 days later.`;
+  const pad = (n) => String(n).padStart(2, "0");
+  const tick = () => {
+    let s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    if (s === 0) { $("burn-clock").classList.add("done"); $("burn-when").textContent = "Burn day. The transaction is going out now. Watch this space for the tx link."; }
+    $("c-d").textContent = Math.floor(s / 86400); s %= 86400;
+    $("c-h").textContent = pad(Math.floor(s / 3600)); s %= 3600;
+    $("c-m").textContent = pad(Math.floor(s / 60)); $("c-s").textContent = pad(s % 60);
+  };
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

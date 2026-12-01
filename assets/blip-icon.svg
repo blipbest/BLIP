@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="60%">
+      <stop offset="0" stop-color="#14425a"/>
+      <stop offset="1" stop-color="#071a24"/>
+    </radialGradient>
+    <linearGradient id="sweep" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="420" y2="120">
+      <stop offset="0" stop-color="#ffb000" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#ffb000" stop-opacity=".45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff4d3d" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ff4d3d" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="216"/></clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="#071a24"/>
+  <circle cx="256" cy="256" r="232" fill="url(#bg)"/>
+
+  <g clip-path="url(#disc)">
+    <!-- range rings -->
+    <g fill="none" stroke="#ffb000">
+      <circle cx="256" cy="256" r="160" stroke-width="5" stroke-opacity=".35"/>
+      <circle cx="256" cy="256" r="104" stroke-width="5" stroke-opacity=".5"/>
+      <circle cx="256" cy="256" r="48" stroke-width="5" stroke-opacity=".65"/>
+    </g>
+    <!-- sweep wedge trailing the beam -->
+    <path d="M256 256 L470 133 A246 246 0 0 0 360 33 Z" fill="url(#sweep)"/>
+  </g>
+
+  <!-- outer bezel -->
+  <circle cx="256" cy="256" r="216" fill="none" stroke="#ffb000" stroke-width="22"/>
+  <!-- beam -->
+  <line x1="256" y1="256" x2="437" y2="152" stroke="#ffb000" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="20" fill="#ffb000"/>
+
+  <!-- the blip -->
+  <circle cx="340" cy="338" r="70" fill="url(#glow)"/>
+  <circle cx="340" cy="338" r="30" fill="#ff4d3d"/>
+  <circle cx="331" cy="329" r="9" fill="#ffd3cc" opacity=".8"/>
+</svg>
